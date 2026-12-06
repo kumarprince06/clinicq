@@ -1,0 +1,16 @@
+# Local infrastructure for ClinicQ. Start with: docker compose up -d
+# Redis, Kafka and Mailpit are added in later sessions, when the code needs them.
+services:
+  postgres:
+    image: postgres:16
+    container_name: clinicq-postgres
+    environment:
+      POSTGRES_DB: clinicq
+      POSTGRES_USER: clinicq
+      POSTGRES_PASSWORD: clinicq   # local development only
+    ports:
+      - "5432:5432"
+    volumes:
+      - clinicq_pgdata:/var/lib/postgresql/data
+volumes:
+  clinicq_pgdata:
