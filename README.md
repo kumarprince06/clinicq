@@ -1,17 +1,17 @@
 # ClinicQ: clinic appointments and live OPD queue
 
-> TODO: one sentence on what ClinicQ does, in your own words.
-> Example shape: "ClinicQ lets patients book a doctor's slot or take a walk-in token online and see their live queue position, so they arrive just before their turn."
+ClinicQ lets patients book a doctor's slot or take a walk-in token online and see their live queue position, so they arrive just before their turn instead of waiting for hours in a crowded clinic.
 
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 <!-- Add the CI badge here after Session 28 -->
 
 ## The problem
 
-<!-- Fill this from your user research (docs/user-research.md). Use real quotes and numbers from the people you spoke to. -->
-- TODO: what patients experience today
-- TODO: what clinic staff experience today
-- TODO: what it costs them (time, missed appointments, crowding)
+*Initial hypotheses, being validated through [user research](docs/user-research.md).*
+
+- **Patients** often wait an hour or more in clinic and hospital OPD waiting rooms with no idea when their turn will come, so they lose half a day for a 10-minute consultation.
+- **Clinic staff** manage appointments on paper registers or phone calls, which leads to double-booked slots, and they spend much of the day answering "how long will it take?".
+- **Doctors** lose time to no-shows, because a slot freed by a patient who doesn't arrive is never offered to anyone else.
 
 ## What ClinicQ does
 
@@ -24,7 +24,7 @@
 | Doctors | See today's queue, call the next patient | Planned |
 | Clinic admins | Manage doctors, schedules, leaves | Planned |
 
-Update the Status column as features ship (Planned → In progress → Done).
+Status moves from Planned → In progress → Done as features ship.
 
 ## Architecture
 
@@ -38,19 +38,27 @@ Key decisions are recorded as ADRs in [docs/adr](docs/adr/README.md).
 
 ## Tech stack
 
-Java 21 · Spring Boot · Spring Data JPA · PostgreSQL · Flyway · Redis · Kafka · Spring Security (JWT) · Testcontainers · Docker
+Java 21 · Spring Boot 4 · Spring Data JPA · PostgreSQL · Flyway · Testcontainers · Docker
+
+Planned as features are built: Spring Security (JWT) · Redis · Kafka · Resilience4j
 
 ## Run it locally
 
-Prerequisites: JDK 21, Docker.
+Prerequisites: JDK 21 and Docker.
 
 ```bash
-git clone https://github.com/kumarprince06/clinicq.git
+git clone git@github.com:kumarprince06/clinicq.git
 cd clinicq
-docker compose up -d                 # starts PostgreSQL
+docker compose up -d                 # starts PostgreSQL 16
 cd appointment-service
 ./mvnw spring-boot:run
 curl http://localhost:8080/actuator/health   # → {"status":"UP"}
+```
+
+Run the tests (Docker must be running; Testcontainers starts its own PostgreSQL):
+
+```bash
+./mvnw clean verify
 ```
 
 ## Documentation
@@ -58,7 +66,7 @@ curl http://localhost:8080/actuator/health   # → {"status":"UP"}
 | Doc | What it covers |
 | --- | --- |
 | [PRD](docs/PRD.md) | Problem, users, scope, success measures |
-| [User research](docs/user-research.md) | Interview notes from real patients and clinic staff |
+| [User research](docs/user-research.md) | Interview plan and notes from patients and clinic staff |
 | [Architecture](docs/architecture.md) | Services, data flow, key flows |
 | [API](docs/api.md) | Endpoints, requests, responses, errors |
 | [Database design](docs/db-design.md) | Tables, relationships, indexes |
@@ -71,4 +79,4 @@ Built in public, one session a day. See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-TODO: add a LICENSE file (MIT is common for portfolio projects).
+MIT. See [LICENSE](LICENSE).

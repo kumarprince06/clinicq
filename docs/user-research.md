@@ -1,5 +1,10 @@
 # User research
 
+| Field | Value |
+| --- | --- |
+| Status | Interviews planned for 7–10 Dec 2026 |
+| Goal | Confirm or reject the hypotheses in the [PRD](PRD.md) |
+
 Talk to 3–5 real people before building features: family members who visit clinics, and if possible one clinic receptionist or doctor. 10–15 minutes each is enough.
 
 ## Rules for good interviews
@@ -38,4 +43,15 @@ Talk to 3–5 real people before building features: family members who visit cli
 
 ## What I learned
 
-TODO: 3–5 bullet points. Which PRD assumptions were confirmed, and which were wrong?
+This section is written after the interviews: 3–5 points on which PRD hypotheses were confirmed, which were wrong, and what changed in the scope as a result.
+
+## Hypotheses to test
+
+| Hypothesis (from the PRD) | Confirmed? |
+| --- | --- |
+| Patients often wait an hour or more without knowing how long it will take | |
+| Clinics manage appointments on paper or by phone | |
+| Double-booked slots happen | |
+| No-show slots are rarely reused | |
+| Staff are often asked "how long will it take?" | |
+| Patients would arrive later if they could see their queue position | |
