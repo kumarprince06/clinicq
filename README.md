@@ -45,7 +45,7 @@ Java 21 · Spring Boot · Spring Data JPA · PostgreSQL · Flyway · Redis · Ka
 Prerequisites: JDK 21, Docker.
 
 ```bash
-git clone https://github.com/<your-username>/clinicq.git
+git clone https://github.com/kumarprince06/clinicq.git
 cd clinicq
 docker compose up -d                 # starts PostgreSQL
 cd appointment-service
