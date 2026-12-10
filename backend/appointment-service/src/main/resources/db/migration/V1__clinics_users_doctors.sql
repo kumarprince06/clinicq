@@ -24,7 +24,7 @@ CREATE TABLE users (
     last_name     VARCHAR(60)  NOT NULL,
     email         VARCHAR(160) NOT NULL,
     phone         VARCHAR(20)  NOT NULL,
-    password_hash VARCHAR() NOT NULL,                               -- BCrypt hashes are 60 chars
+    password_hash VARCHAR(100) NOT NULL,                               -- BCrypt hashes are 60 chars
     role          VARCHAR(20)  NOT NULL DEFAULT 'PATIENT',
     clinic_id     BIGINT       REFERENCES clinics (id),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
