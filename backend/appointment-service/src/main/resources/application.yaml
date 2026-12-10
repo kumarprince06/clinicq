@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: appointment-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/clinicq}
+    username: ${DB_USERNAME:clinicq}
+    password: ${DB_PASSWORD:clinicq}
+  jpa:
+    open-in-view: false        # no lazy DB queries from the web layer
+    hibernate:
+      ddl-auto: validate       # Flyway owns the schema; Hibernate only checks it (ADR-002)
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
