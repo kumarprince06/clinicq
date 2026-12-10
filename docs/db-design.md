@@ -2,172 +2,151 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Design v0.1. Tables are created by Flyway migrations as their sessions ship |
-| Database | PostgreSQL 16 (see [ADR-002](adr/ADR-002-postgresql-flyway.md)) |
-| Last updated | 2026-12-06 |
+| Version | 0.2 |
+| Database | PostgreSQL 16 ([ADR-002](adr/ADR-002-postgresql-flyway.md)) |
+| Last updated | 2026-12-10 |
 
-## 1. Entity-relationship diagram (appointment-service)
+Every clinic-owned table has `clinic_id` ([ADR-004](adr/ADR-004-multi-tenancy.md)). Timestamps are `timestamptz`.
+
+## 1. ER diagram
 
 ```mermaid
 erDiagram
     CLINICS ||--o{ DOCTORS : employs
+    CLINICS ||--o{ USERS : "staff of"
     DOCTORS ||--o{ SCHEDULES : "works by"
     DOCTORS ||--o{ LEAVES : takes
     DOCTORS ||--o{ SLOTS : has
-    USERS ||--o{ SLOTS : "holds (temporarily)"
-    SLOTS ||--o| APPOINTMENTS : "booked as"
+    SLOTS ||--o{ APPOINTMENTS : "booked as"
     USERS ||--o{ APPOINTMENTS : books
-    DOCTORS ||--o{ QUEUE_TOKENS : serves
-    USERS ||--o{ QUEUE_TOKENS : takes
-    USERS ||--o| DOCTORS : "logs in as"
+    DOCTORS ||--o{ QUEUE_ENTRIES : serves
+    QUEUE_ENTRIES ||--o| CONSULTATIONS : becomes
+    DOCTORS ||--o{ WAITLIST_ENTRIES : "waited for"
+    SLOTS ||--o{ SLOT_OFFERS : "offered as"
+    WAITLIST_ENTRIES ||--o{ SLOT_OFFERS : receives
 ```
 
 ## 2. Tables
-
-### users
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | bigserial PK | |
-| full_name | varchar(120) not null | |
-| email | varchar(160) not null unique | stored lower-case |
-| phone | varchar(20) | |
-| password_hash | varchar(100) not null | BCrypt |
-| role | varchar(20) not null | `PATIENT`, `DOCTOR`, `CLINIC_ADMIN` (check constraint) |
-| created_at | timestamptz not null default now() | |
 
 ### clinics
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| name | varchar(120) not null | |
-| area | varchar(80) not null | used in search |
-| city | varchar(80) not null | |
-| created_at | timestamptz not null default now() | |
+| name, area, city | varchar | search |
+| timezone | varchar(40) default 'Asia/Kolkata' | |
+| release_time | time default '08:00' | when slots for a new date open |
+| booking_window_days | int default 7 | how far ahead slots open |
+| created_at | timestamptz | |
+
+### users
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigserial PK | |
+| full_name, email (unique, lower-case), phone | varchar | |
+| password_hash | varchar(100) | BCrypt |
+| role | varchar(20) | `PATIENT`, `DOCTOR`, `CLINIC_ADMIN` |
+| clinic_id | bigint FK, null for patients | staff belong to one clinic |
+| created_at | timestamptz | |
 
 ### doctors
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | bigserial PK | |
-| clinic_id | bigint not null FK → clinics | |
-| user_id | bigint unique FK → users | the doctor's login, if any |
-| full_name | varchar(120) not null | |
-| specialty | varchar(80) not null | used in search |
-| avg_consult_minutes | int not null default 10 | drives the expected-wait estimate |
-| active | boolean not null default true | |
+`id`, `clinic_id`, `user_id` (unique, nullable), `full_name`, `specialty`, `default_consult_minutes` (default 10), `active`.
 
 ### schedules
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | bigserial PK | |
-| doctor_id | bigint not null FK → doctors | |
-| day_of_week | smallint not null | 1 = Monday … 7 = Sunday |
-| start_time / end_time | time not null | check `start_time < end_time` |
-| slot_minutes | int not null | e.g. 15 |
-
-Unique: `(doctor_id, day_of_week, start_time)`.
+`id`, `clinic_id`, `doctor_id`, `day_of_week` (1–7), `start_time`, `end_time`, `slot_minutes`. Unique `(doctor_id, day_of_week, start_time)`.
 
 ### leaves
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | bigserial PK | |
-| doctor_id | bigint not null FK → doctors | |
-| from_date / to_date | date not null | check `from_date <= to_date` |
-| reason | varchar(200) | |
+`id`, `clinic_id`, `doctor_id`, `from_date`, `to_date`, `reason`.
 
 ### slots
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| doctor_id | bigint not null FK → doctors | |
-| starts_at / ends_at | timestamptz not null | |
-| status | varchar(12) not null | `AVAILABLE`, `HELD`, `BOOKED`, `BLOCKED` |
-| held_by | bigint FK → users | set only while `HELD` |
-| hold_expires_at | timestamptz | set only while `HELD` |
-| version | bigint not null default 0 | optimistic-lock column, kept for ADR-003 experiments |
-
-Unique: `(doctor_id, starts_at)`, so the same slot can't be generated twice.
+| clinic_id, doctor_id | bigint | |
+| starts_at, ends_at | timestamptz | unique `(doctor_id, starts_at)` |
+| status | varchar(12) | `AVAILABLE`, `HELD`, `BOOKED`, `OFFERED`, `BLOCKED` |
+| held_by | bigint FK users | while `HELD` |
+| hold_expires_at | timestamptz | while `HELD` |
+| offer_expires_at | timestamptz | while `OFFERED` |
+| released_at | timestamptz | becomes bookable at this time |
+| version | bigint | kept for locking experiments |
 
 ### appointments
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| slot_id | bigint not null FK → slots | see the partial unique index below |
-| patient_id | bigint not null FK → users | |
-| status | varchar(12) not null | `CONFIRMED`, `CHECKED_IN`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
-| payment_mode | varchar(14) not null | `ONLINE`, `PAY_AT_CLINIC` |
-| created_at | timestamptz not null default now() | |
+| clinic_id, slot_id, patient_id | bigint | |
+| status | varchar(16) | `BOOKED`, `CHECKED_IN`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
+| source | varchar(10) | `BOOKING` or `WAITLIST` |
+| payment_mode | varchar(14) | `ONLINE`, `PAY_AT_CLINIC` |
+| created_at | timestamptz | |
 
-**Partial unique index:** `unique (slot_id) where status <> 'CANCELLED'`. A slot can have at most one live appointment, which is the database's last line of defence against double booking, while cancelled rows stay as history and the slot can be booked again.
+**Partial unique index** `(slot_id) WHERE status NOT IN ('CANCELLED','NO_SHOW')`: one live appointment per slot; cancelled and no-show rows stay as history.
 
-### queue_tokens
+### queue_entries
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| doctor_id | bigint not null FK → doctors | |
-| patient_id | bigint not null FK → users | |
-| token_date | date not null | |
-| token_no | int not null | |
-| appointment_id | bigint FK → appointments | set for booked patients who check in |
-| status | varchar(10) not null | `WAITING`, `CALLED`, `DONE`, `SKIPPED` |
-| created_at | timestamptz not null default now() | |
+| clinic_id, doctor_id, patient_id | bigint | |
+| queue_date | date | |
+| token_no | int | unique `(doctor_id, queue_date, token_no)` |
+| appointment_id | bigint, nullable | set for booked patients |
+| kind | varchar(8) | `BOOKED`, `WALK_IN` |
+| priority | boolean default false | set by reception |
+| arrival_at | timestamptz | slot time if checked in early, else check-in time |
+| status | varchar(16) | `WAITING`, `CALLED`, `IN_CONSULTATION`, `DONE`, `SKIPPED`, `LEFT` |
+| created_at | timestamptz | |
 
-Unique: `(doctor_id, token_date, token_no)`, so token numbers can't repeat.
+### consultations
+`id`, `clinic_id`, `doctor_id`, `queue_entry_id` (unique), `started_at`, `ended_at`. Feeds the ETA average ([ADR-005](adr/ADR-005-eta-algorithm.md)).
+
+### doctor_days
+`clinic_id`, `doctor_id`, `day`, `avg_consult_seconds`, `completed_count`, `delay_minutes`, `updated_at`. Primary key `(doctor_id, day)`. Running state for ETA.
+
+### waitlist_entries
+`id`, `clinic_id`, `doctor_id`, `patient_id`, `wanted_date`, `from_time`, `to_time`, `status` (`WAITING`, `OFFERED`, `BOOKED`, `EXPIRED`, `CANCELLED`), `created_at`. Partial unique `(patient_id, doctor_id, wanted_date) WHERE status IN ('WAITING','OFFERED')`.
+
+### slot_offers
+`id`, `clinic_id`, `slot_id`, `waitlist_entry_id`, `status` (`OPEN`, `CLAIMED`, `LOST`, `EXPIRED`), `offered_at`, `expires_at`, `claimed_at`. Unique `(slot_id, waitlist_entry_id)`.
 
 ### idempotency_keys
-| Column | Type | Notes |
-| --- | --- | --- |
-| user_id | bigint not null | |
-| idem_key | varchar(64) not null | |
-| endpoint | varchar(80) not null | |
-| request_hash | char(64) not null | SHA-256 of the request body |
-| response_status | int | |
-| response_body | jsonb | |
-| expires_at | timestamptz not null | 24 hours after creation |
+`user_id`, `idem_key`, `endpoint`, `request_hash`, `response_status`, `response_body` (jsonb), `expires_at`. Primary key `(user_id, idem_key)`.
 
-Primary key: `(user_id, idem_key)`.
+### outbox_events
+`id` (uuid), `aggregate_type`, `aggregate_id`, `event_type`, `payload` (jsonb), `created_at`, `published_at`, `attempts`, `last_error`. Partial index on `created_at` where `published_at IS NULL` ([ADR-007](adr/ADR-007-outbox-kafka.md)).
 
-### outbox
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | uuid PK | |
-| aggregate_type | varchar(40) not null | e.g. `appointment`, `queue` |
-| aggregate_id | varchar(40) not null | used as the Kafka key |
-| event_type | varchar(60) not null | e.g. `AppointmentConfirmed`, `QueueAdvanced` |
-| payload | jsonb not null | |
-| created_at | timestamptz not null default now() | |
-| sent_at | timestamptz | null until the relay publishes it |
-
-**payment-service** keeps its own `payments` table (id, appointment_id, amount_paise bigint, status, gateway_ref, created_at) and never reads appointment-service tables directly.
+### shedlock
+Standard ShedLock table so each scheduled job runs on one instance.
 
 ## 3. State machines
 
-**Slot:** `AVAILABLE → HELD → BOOKED`; `HELD → AVAILABLE` (hold expired or released); `BOOKED → AVAILABLE` (cancelled or no-show); `AVAILABLE → BLOCKED` (leave).
+**Slot:** `AVAILABLE → HELD → BOOKED`; `HELD → AVAILABLE` (expired/released); `BOOKED → OFFERED` (cancelled or no-show, waitlist exists) `→ BOOKED` (claimed) or `→ AVAILABLE` (nobody claimed); `AVAILABLE → BLOCKED` (leave).
 
-**Appointment:** `CONFIRMED → CHECKED_IN → COMPLETED`; `CONFIRMED → CANCELLED`; `CONFIRMED → NO_SHOW`.
+**Appointment:** `BOOKED → CHECKED_IN → COMPLETED`; `BOOKED → CANCELLED`; `BOOKED → NO_SHOW`.
+
+**Queue entry:** `WAITING → CALLED → IN_CONSULTATION → DONE`; `WAITING → SKIPPED | LEFT`.
 
 ## 4. Indexes
 
 | Index | Why |
 | --- | --- |
-| appointments `(slot_id)` unique where `status <> 'CANCELLED'` | At most one live appointment per slot |
-| slots `(doctor_id, starts_at)` (from the unique constraint) | "Free slots for doctor X on date Y", the most frequent query |
-| slots `(status, hold_expires_at)` where `status = 'HELD'` | The hold-expiry job finds expired holds quickly |
-| doctors `(specialty)`, clinics `(area)` | Search filters |
-| appointments `(patient_id, created_at desc)` | "My appointments" |
-| outbox `(created_at)` where `sent_at is null` | The relay polls only unsent events |
-
-Each index is checked with `EXPLAIN ANALYZE` once there is test data.
+| slots `(doctor_id, starts_at)` unique | Bookable slots for a doctor and date |
+| slots `(status, hold_expires_at)` where `status='HELD'` | Hold-expiry job |
+| slots `(status, offer_expires_at)` where `status='OFFERED'` | Offer-expiry job |
+| appointments `(slot_id)` partial unique | One live appointment per slot |
+| appointments `(status, slot_id)` where `status='BOOKED'` | No-show job |
+| queue_entries `(doctor_id, queue_date, status)` | Today's queue |
+| waitlist_entries `(doctor_id, wanted_date, created_at)` where `status='WAITING'` | Pick the first 3 to offer |
+| outbox_events `(created_at)` where `published_at IS NULL` | Relay polling |
 
 ## 5. Migration plan
 
-| Migration | Contents | Session |
+| Migration | Contents | Phase |
 | --- | --- | --- |
-| `V1__users_clinics_doctors.sql` | users, clinics, doctors, schedules, leaves | 6–7 |
-| `V2__slots.sql` | slots and their indexes | 7–8 |
-| `V3__appointments_idempotency.sql` | appointments (with the partial unique index), idempotency_keys | 13–15 |
-| `V4__outbox.sql` | outbox | 19 |
-| `V5__queue_tokens.sql` | queue_tokens | 22 |
+| `V1__clinics_users_doctors.sql` | clinics, users, doctors, schedules, leaves | A |
+| `V2__slots.sql` | slots, shedlock | A |
+| `V3__appointments_idempotency.sql` | appointments, idempotency_keys | B |
+| `V4__queue.sql` | queue_entries, consultations, doctor_days | C |
+| `V5__outbox.sql` | outbox_events | D |
+| `V6__waitlist.sql` | waitlist_entries, slot_offers | E |
 
-`users` comes first because `doctors.user_id` and `slots.held_by` reference it.
-
-Applied migrations are never edited; fixes go in a new migration.
+Applied migrations are never edited; changes go in a new migration.

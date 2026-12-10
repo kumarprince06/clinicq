@@ -1,126 +1,104 @@
-# ClinicQ: Product Requirements (PRD)
+# ClinicQ: Product Requirements
 
 | Field | Value |
 | --- | --- |
 | Author | Prince Kumar Sharma |
-| Status | Draft v0.1 |
-| Last updated | 2026-12-06 |
+| Version | 0.2 |
+| Last updated | 2026-12-10 |
 
-Statements marked *(hypothesis)* have not yet been confirmed with real users. They are updated after the interviews in [user-research.md](user-research.md).
+## 1. Problem
 
-## 1. Problem statement
-
-Patients visiting small clinics and hospital OPDs in India usually cannot see how long they will wait. Many arrive early and sit for an hour or more in crowded waiting rooms, losing a large part of their day for a short consultation *(hypothesis)*. Clinics manage appointments with paper registers and phone calls, which causes double-booked slots, constant "how long will it take?" questions and wasted doctor time when patients don't show up *(hypothesis)*. ClinicQ gives patients a reliable booking and a live view of the queue, and gives clinics a simple way to run it.
-
-**Evidence:** to be added from user research (target: 3–5 interviews by 10 Dec 2026).
+Patients visiting clinics and hospital OPDs usually cannot see how long they will wait, so many arrive early and sit for an hour or more. When the doctor runs late, nobody tells the patients who are still waiting or on their way. Slots freed by cancellations and no-shows go unused, even though other patients want them. Popular doctors' slots open at a fixed time and disappear within seconds, often to repeated clicks or scripts.
 
 ## 2. Users
 
-| User | Goal | Main pain today |
-| --- | --- | --- |
-| Patient | See the doctor without wasting hours | No idea of the real waiting time; must wait in person *(hypothesis)* |
-| Doctor | See patients on time, with fewer gaps | No-shows leave idle time; queue order is unclear *(hypothesis)* |
-| Clinic admin / receptionist | Run the day smoothly | Manual registers, double bookings, repeated "how long?" questions *(hypothesis)* |
+| User | Goal |
+| --- | --- |
+| Patient | See the doctor without wasting hours; know exactly when to arrive |
+| Doctor | Keep the queue moving; fewer idle gaps from no-shows |
+| Clinic admin / receptionist | Set schedules, manage walk-ins and priority patients, fewer "how long?" questions |
 
 ## 3. Goals and non-goals
 
-**Goals (MVP)**
-- A patient can find a doctor and book a slot in under 1 minute.
-- A patient always knows their queue position and expected wait.
-- A slot can never be double-booked, even when many patients book at the same moment or retry on a slow network.
-- A clinic admin can set up a doctor's weekly schedule and leaves without help.
+**Goals**
+- A patient always sees their queue position and an expected wait that corrects itself during the day.
+- A freed slot is offered to waitlisted patients within a minute and claimed fairly.
+- No slot is ever double-booked, even under a burst of concurrent requests at release time.
+- One deployment serves many clinics, with each clinic's data isolated.
 
-**Non-goals (not in MVP)**
-- Video consultations, prescriptions, medical records or lab reports
-- Insurance claims
-- Native mobile apps (the MVP is an API, with Swagger UI for demos)
-- Multiple languages
+**Non-goals**
+- Video consultations, prescriptions, medical records, insurance
+- Native mobile apps (API first; a web client comes later)
 - Real payment processing (a mock gateway stands in)
 
-## 4. User stories
+## 4. Headline features
 
-Format: *As a <user>, I want <action> so that <benefit>.*
+### F1. Self-correcting live queue
+- Expected wait uses the doctor's actual consultation times today (rolling average), seeded with the doctor's default consultation length.
+- The doctor can report a delay; every waiting patient's ETA is recalculated and they are alerted.
+- Booked and walk-in patients share one queue. A receptionist can mark a patient as priority (elderly, urgent); priority moves them ahead by a bounded amount so others are never skipped indefinitely.
+- Positions update in real time.
+
+### F2. Waitlist auto-fill
+- A patient can join a waitlist for a doctor, a date and a time window.
+- When a slot is freed (cancellation or no-show), it is offered to the first 3 matching patients; the first to claim it within 2 minutes books it.
+- A booked patient who hasn't checked in 15 minutes after their slot starts is marked a no-show, and their slot is offered to the waitlist.
+
+### F3. Fair booking at release time
+- Each clinic releases slots for a future date at a fixed time (e.g. 08:00 for the date 7 days ahead).
+- A slot is held for 5 minutes while the patient confirms; holds are atomic.
+- Booking requests are idempotent and rate-limited per user and per IP.
+
+## 5. User stories
 
 | ID | Story | Priority |
 | --- | --- | --- |
-| US-01 | As a patient, I want to search doctors by specialty, area and date so that I can find an available slot. | Must |
-| US-02 | As a patient, I want to book a slot so that I don't have to queue on arrival. | Must |
-| US-03 | As a walk-in patient, I want to take a digital token so that I know my place without standing in line. | Must |
-| US-04 | As a patient, I want to see my live queue position and expected wait so that I can arrive just before my turn. | Must |
-| US-05 | As a patient, I want an alert when I'm 3 patients away so that I don't miss my turn. | Should |
-| US-06 | As a doctor, I want to call the next patient with one action so that the queue moves without the receptionist. | Must |
-| US-07 | As a clinic admin, I want to manage doctors' schedules and leaves so that only real slots are bookable. | Must |
-| US-08 | As a clinic admin, I want no-shows marked automatically so that their slots can be reused. | Should |
-| US-09 | As a patient, I want to pay the consultation fee online, with a pay-at-clinic fallback, so that payment never blocks my booking. | Could |
+| US-01 | As a patient, I want to find doctors by clinic, specialty and date so that I can see free slots. | Must |
+| US-02 | As a patient, I want to hold and book a slot so that it is mine even when many people book at once. | Must |
+| US-03 | As a patient, I want a double tap on a slow network to create only one booking. | Must |
+| US-04 | As a patient, I want to check in or take a walk-in token so that I join the doctor's queue. | Must |
+| US-05 | As a patient, I want to see my live position and expected wait so that I arrive just in time. | Must |
+| US-06 | As a doctor, I want to call the next patient with one action. | Must |
+| US-07 | As a doctor, I want to report that I'm running late so that waiting patients are told. | Must |
+| US-08 | As a receptionist, I want to mark a patient as priority without letting others wait forever. | Should |
+| US-09 | As a patient, I want to join a waitlist and be offered a freed slot. | Must |
+| US-10 | As a patient, I want to claim an offered slot, and only one of the people offered it should get it. | Must |
+| US-11 | As a clinic admin, I want no-shows detected automatically so that their slots are reused. | Must |
+| US-12 | As a clinic admin, I want to manage doctors, weekly schedules, leaves and the daily slot release time. | Must |
+| US-13 | As a patient, I want reminders and "your turn is near" alerts. | Should |
+| US-14 | As a clinic admin, I want today's average wait and no-show rate. | Could |
 
-**Acceptance criteria for US-02 (booking)**
-- Given a free slot, when I hold it, then it is reserved for me for 5 minutes until I confirm.
-- Given two patients try to book the same slot at the same moment, exactly one succeeds and the other is shown other free slots.
-- Given I tap "book" twice on a slow network, only one appointment is created.
-
-**Acceptance criteria for US-04 (live queue)**
-- Given I have a booking or token for today, when I open my queue view, then I see my position and an expected wait in minutes.
-- Given the doctor calls the next patient, then my position updates within a few seconds without refreshing.
-
-## 5. Functional requirements
-
-**Search**
-- FR-01: Search doctors by specialty, area and date, with pagination.
-- FR-02: List a doctor's available slots for a date.
-
-**Booking**
-- FR-03: Hold a slot for 5 minutes; release it automatically if not confirmed.
-- FR-04: Confirm a held slot; the request requires an `Idempotency-Key` header.
-- FR-05: Cancel an appointment until a configurable cut-off before the slot.
-
-**Queue**
-- FR-06: Issue walk-in tokens per doctor per day, with no duplicate numbers.
-- FR-07: Show each patient's position and expected wait, based on the doctor's average consultation time.
-- FR-08: Let the doctor call the next patient; push the update to waiting patients.
-- FR-09: Mark a booked patient as a no-show 15 minutes after their slot and release the slot.
-
-**Notifications**
-- FR-10: Send a booking confirmation, a reminder 1 hour before, and a "3 patients away" alert.
-
-**Administration**
-- FR-11: Add doctors; set weekly schedules and slot length; block leaves and holidays.
-
-**Accounts and security**
-- FR-12: Register and log in; roles PATIENT, DOCTOR and CLINIC_ADMIN.
-- FR-13: Patients see only their own appointments; doctors see only their own queue.
+**Acceptance criteria (examples)**
+- US-02: given 500 patients request the same slot within one second, exactly one booking exists afterwards.
+- US-05: given the doctor's last three consultations took 12 minutes each, a patient with 4 people ahead sees roughly 48 minutes, not 4 × the default slot length.
+- US-10: given an offer to 3 patients, when two claim at the same moment, one gets the slot and the other sees "already taken".
 
 ## 6. Non-functional requirements
 
-| Area | Requirement |
+| Area | Target |
 | --- | --- |
-| Correctness | Zero double bookings under concurrent requests, proven by automated concurrency tests and a load test |
-| Performance | Target: p95 latency under 300 ms for the booking API at 500 concurrent users (measured with k6) |
-| Real-time | Queue updates reach waiting patients within 5 seconds |
-| Availability | If the payment service is down, booking still works with pay-at-clinic |
-| Security | Passwords hashed with BCrypt; JWT authentication; role-based access; rate limiting on booking |
-| Privacy | Store only name, contact details and appointment data; no medical records; no personal data in logs |
-| Maintainability | Every schema change as a Flyway migration; integration tests against real PostgreSQL |
+| Correctness | Zero double bookings under concurrent load, proven by tests and a k6 load test |
+| Performance | p95 under 300 ms for hold and booking at 500 concurrent users |
+| Real-time | Queue updates reach connected patients within 3 seconds |
+| Availability | Booking works when the payment service is down (pay at clinic) |
+| Security | BCrypt passwords, JWT auth, role checks, clinic isolation, rate limits |
+| Privacy | No medical records; no personal data in logs or events |
+| Operability | Correlation IDs in logs, Prometheus metrics, health checks |
 
 ## 7. Success measures
 
-For a pilot clinic, once the MVP is live:
-- Average time a patient spends in the waiting room goes down.
-- Share of no-show slots that get reused goes up.
-- Fewer "how long will it take?" questions at the front desk.
-- Time to book a slot stays under 1 minute.
-
-Baseline numbers will come from the user research.
+- Average time patients spend in the waiting room
+- Share of freed slots refilled from the waitlist
+- No-show rate
+- Error-free booking under load
 
 ## 8. Release plan
 
-| Phase | Scope | Target |
-| --- | --- | --- |
-| MVP | Search, booking with holds, walk-in tokens, live queue, auth, admin schedules | End of December 2026 |
-| v1.1 | Alerts via Kafka, payments with fallback, no-show automation, caching, rate limiting, deployment | First week of January 2027 |
-
-## 9. Open questions
-
-- What share of patients at a typical clinic are walk-ins rather than pre-booked?
-- Do patients prefer SMS, WhatsApp or app notifications?
-- How do clinics handle emergency patients who must jump the queue?
-- Should a patient be allowed to book more than one slot per day with the same doctor?
+| Phase | Scope |
+| --- | --- |
+| A | Foundations: multi-module build, clinic-scoped schema, schedules and slots, auth |
+| B | Fair booking (F3) |
+| C | Live queue (F1) |
+| D | Events and notifications |
+| E | Waitlist auto-fill (F2) |
+| F | Metrics, load tests, Docker, CI, deployment |
