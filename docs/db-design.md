@@ -42,14 +42,14 @@ erDiagram
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| full_name, email (unique, lower-case), phone | varchar | |
+| fist_name, last_name, email (unique, lower-case), phone | varchar | |
 | password_hash | varchar(100) | BCrypt |
 | role | varchar(20) | `PATIENT`, `DOCTOR`, `CLINIC_ADMIN` |
 | clinic_id | bigint FK, null for patients | staff belong to one clinic |
 | created_at | timestamptz | |
 
 ### doctors
-`id`, `clinic_id`, `user_id` (unique, nullable), `full_name`, `specialty`, `default_consult_minutes` (default 10), `active`.
+`id`, `clinic_id`, `user_id` (unique, nullable), `first_name`, `last_name`, `specialty`, `default_consult_minutes` (default 10), `active`.
 
 ### schedules
 `id`, `clinic_id`, `doctor_id`, `day_of_week` (1–7), `start_time`, `end_time`, `slot_minutes`. Unique `(doctor_id, day_of_week, start_time)`.

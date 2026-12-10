@@ -9,6 +9,8 @@ spring:
     open-in-view: false        # no lazy DB queries from the web layer
     hibernate:
       ddl-auto: validate       # Flyway owns the schema; Hibernate only checks it (ADR-002)
+      jdbc:
+        time_zone: UTC     # Hibernate reads and writes timestamps in UTC, whatever the server's zone
   flyway:
     enabled: true
 
