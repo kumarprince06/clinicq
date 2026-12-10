@@ -1,22 +1,16 @@
 # Architecture Decision Records (ADRs)
 
-An ADR records **one** important technical decision: the context, the options, what was chosen and the trade-offs. Interviewers love them because they show *why*, not just *what*.
+An ADR records one important technical decision: the context, the options, the choice and its trade-offs.
 
-## When to write one
-
-Write an ADR when a decision is hard to reverse or an interviewer could ask "why did you do it this way?": a database, a locking strategy, sync vs async communication, an auth approach, a library that shapes the code.
-
-## How
-
-1. Copy `ADR-000-template.md` to `ADR-<next number>-<short-name>.md`.
-2. Status starts as **Proposed**, becomes **Accepted** when implemented, or **Superseded by ADR-xxx** when replaced. Never delete an old ADR.
-3. Keep it to one page.
-4. Add it to the index below in the same commit.
-
-## Index
+**How to add one:** copy `ADR-000-template.md` to the next number, start it as **Proposed**, change it to **Accepted** when implemented, or **Superseded by ADR-xxx** when replaced. Never delete an old ADR. Add it to this index in the same commit.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [001](ADR-001-monorepo.md) | One repository with a Maven module per service | Accepted |
+| [001](ADR-001-monorepo.md) | One repository: Maven modules under `backend/`, web app in `frontend/` | Accepted |
 | [002](ADR-002-postgresql-flyway.md) | PostgreSQL with Flyway migrations | Accepted |
-| [003](ADR-003-slot-locking.md) | How to prevent double booking of a slot | Proposed |
+| [003](ADR-003-slot-locking.md) | Atomic conditional updates against double booking | Proposed |
+| [004](ADR-004-multi-tenancy.md) | Shared schema with `clinic_id` and Hibernate `@TenantId` | Proposed |
+| [005](ADR-005-eta-algorithm.md) | Queue order with bounded priority; ETA from a rolling average | Proposed |
+| [006](ADR-006-realtime-sse-redis-pubsub.md) | Server-Sent Events, fanned out with Redis Pub/Sub | Proposed |
+| [007](ADR-007-outbox-kafka.md) | Transactional outbox to Kafka for notifications | Proposed |
+| [008](ADR-008-waitlist-offers.md) | Offer freed slots to 3 waitlisted patients; first valid claim wins | Proposed |

@@ -2,87 +2,89 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Design v0.1. Components are marked **Built** or **Planned** and updated as each session lands |
-| Last updated | 2026-12-06 |
+| Version | 0.2 |
+| Last updated | 2026-12-10 |
 
 ## 1. Context
 
-ClinicQ helps small clinics and hospital OPDs run appointments and walk-in queues. Patients search doctors, book slots or take walk-in tokens, and follow their live queue position. Doctors call the next patient. Clinic admins manage doctors, schedules and leaves. The system's hardest requirement is correctness under concurrency: a slot must never be booked twice, even when many patients book at the same moment or retry on a slow network.
+ClinicQ serves many clinics from one deployment. Patients book slots or join walk-in queues and follow a live, self-correcting queue. Doctors call patients and report delays. Clinic admins manage doctors, schedules and the daily slot release. The hardest requirements are correctness under concurrency (no double booking, fair claims) and real-time updates that stay correct across several app instances.
 
 ## 2. Services
 
-| Service | Responsibility | Data it owns | Talks to | Status |
-| --- | --- | --- | --- | --- |
-| appointment-service | Auth, clinics, doctors, schedules, slots, holds, appointments, walk-in tokens, live queue | PostgreSQL (`clinicq` database); Redis for queue state, cache and rate limits | payment-service over REST; publishes events to Kafka | Skeleton built (Session 1) |
-| payment-service | Consultation-fee payments through a mock gateway | Its own `payments` tables | Called by appointment-service | Planned (Session 17) |
-| notification-service | Confirmations, reminders, "3 patients away" alerts | `processed_events` table for idempotent consumption | Consumes Kafka `appointment-events`; sends email (Mailpit locally) | Planned (Session 21) |
+| Service | Responsibility | Data | Status |
+| --- | --- | --- | --- |
+| appointment-service | Auth, clinics, doctors, schedules, slots, holds, appointments, queue, ETA, waitlist, offers | PostgreSQL; Redis (rate limits, Pub/Sub) | Skeleton built |
+| notification-service | Emails/SMS for bookings, reminders, delays, offers, "turn near" | Own `processed_events` table | Planned |
+| payment-service | Consultation fee through a mock gateway | Own `payments` table | Planned |
+
+Java services live under `backend/` as Maven modules; the web client will live in `frontend/` ([ADR-001](adr/ADR-001-monorepo.md)).
 
 ## 3. Diagram
 
 ```mermaid
 flowchart LR
-    P[Patient client / Swagger UI] -->|REST + JWT| A[appointment-service]
-    D[Doctor / Clinic admin] -->|REST + JWT| A
+    P[Patient app] -->|REST + JWT| A[appointment-service]
+    S[Doctor / reception] -->|REST + JWT| A
     A --> PG[(PostgreSQL 16)]
-    A --> R[(Redis)]
-    A -->|REST · timeout, retry, circuit breaker| PAY[payment-service]
-    A -->|transactional outbox → relay| K{{Kafka: appointment-events}}
+    A <--> R[(Redis)]
+    A -->|transactional outbox → relay| K{{Kafka}}
     K --> N[notification-service]
-    N --> M[Email · SMS mock]
+    N --> E[Email / SMS mock]
+    A -->|REST · timeout, retry, circuit breaker| PAY[payment-service]
     A -.->|Server-Sent Events| P
 ```
 
-## 4. Key flows
+## 4. Multi-tenancy
 
-### 4.1 Booking a slot (Planned: Sessions 13–15, 19–20)
+- One schema; every clinic-owned table has `clinic_id` ([ADR-004](adr/ADR-004-multi-tenancy.md)).
+- A request filter resolves the clinic: from the path (`/clinics/{clinicId}/...`) for patients, and from the JWT `clinic_id` claim for doctors and admins, who must match the path.
+- Hibernate's `@TenantId` adds `clinic_id` to every query on clinic-owned entities, so forgetting a filter can't leak another clinic's data.
+- Patients are platform-wide users and can book at any clinic.
 
-1. The patient asks for a doctor's free slots (`GET /doctors/{id}/slots?date=`).
-2. The patient holds a slot (`POST /holds`). The service runs one atomic conditional update that changes the slot from `AVAILABLE` to `HELD` only if nobody else holds it, and sets `hold_expires_at` to now + 5 minutes. If no row was updated, it returns `409 SLOT_UNAVAILABLE`. See [ADR-003](adr/ADR-003-slot-locking.md).
-3. The patient confirms (`POST /appointments`) with an `Idempotency-Key` header. In **one transaction**, the service:
-   - claims the idempotency key (or returns the stored response if this is a retry)
-   - checks the hold still belongs to this patient and has not expired
-   - marks the slot `BOOKED` and inserts the appointment (a partial unique index allows only one live appointment per slot, so the database rejects a second one)
-   - writes an `AppointmentConfirmed` event to the `outbox` table
-   - stores the response against the idempotency key
-4. The outbox relay publishes the event to Kafka, keyed by doctor ID.
-5. notification-service sends the confirmation.
+## 5. Key flows
 
-### 4.2 Hold expiry and no-shows (Planned: Session 14)
+### 5.1 Slot release and booking (F3)
+1. A daily job generates slots from each doctor's weekly schedule, skipping leaves. Slots for a date become bookable at the clinic's `release_time`, `booking_window_days` ahead.
+2. `POST /holds` runs one conditional update: `AVAILABLE → HELD` with `hold_expires_at = now + 5 min`, only if the slot is free or its hold has expired. Zero rows updated means `409 SLOT_UNAVAILABLE` ([ADR-003](adr/ADR-003-slot-locking.md)).
+3. `POST /appointments` (with `Idempotency-Key`) in one transaction: claims the key or returns the stored response, checks the hold belongs to the patient, marks the slot `BOOKED`, inserts the appointment (a partial unique index allows one live appointment per slot), writes `AppointmentBooked` to the outbox, stores the response.
+4. Rate limits (Bucket4j on Redis) cap holds per user and per IP.
 
-- A scheduled job runs every 30 seconds and returns expired holds (`HELD` and `hold_expires_at < now()`) to `AVAILABLE`.
-- Fifteen minutes after a slot's start time, a booked patient who hasn't checked in is marked `NO_SHOW`, and the slot is released for walk-ins.
-- The jobs use conditional updates, so running them on several instances at once is harmless. ShedLock will stop duplicate runs when the service is scaled out to more than one instance.
+### 5.2 Live queue and ETA (F1)
+1. A booked patient checks in, or a walk-in takes a token; both become `queue_entries` for that doctor and day.
+2. Order: each entry has a score = arrival minute − priority boost (20 min for priority, 0 otherwise). A booked patient's arrival is their slot time if they check in before it. The queue is sorted by score, so priority moves someone ahead by at most 20 minutes of arrivals and nobody is skipped indefinitely ([ADR-005](adr/ADR-005-eta-algorithm.md)).
+3. The doctor calls next: the current consultation ends (duration recorded), the next one starts.
+4. ETA for the patient at position *p*: `now + max(0, avg − elapsed of current) + (p − 1) × avg`, where `avg` is an exponentially weighted moving average of today's consultation durations (α = 0.3), seeded with the doctor's default length.
+5. A reported delay adds its minutes until the doctor starts the next consultation.
+6. Every queue change publishes to Redis channel `queue:{doctorId}`; each instance forwards it to its own SSE connections ([ADR-006](adr/ADR-006-realtime-sse-redis-pubsub.md)). It also writes `QueueAdvanced` (and `PatientNearTurn` when someone reaches position 3) to the outbox.
 
-### 4.3 Walk-in tokens and the live queue (Planned: Sessions 3, 22)
+### 5.3 No-show and waitlist auto-fill (F2)
+1. Every minute a job (ShedLock: one instance at a time) marks booked patients who haven't checked in 15 minutes after their slot start as `NO_SHOW`. Cancellations follow the same path.
+2. The freed slot becomes `OFFERED`; offers go to the first 3 waiting entries for that doctor, date and time window, oldest first, with a 2-minute expiry.
+3. `POST /offers/{id}/claim` runs one conditional update: `OFFERED → BOOKED` only if still offered and not expired. The winner's offer becomes `CLAIMED`, the others `LOST` ([ADR-008](adr/ADR-008-waitlist-offers.md)).
+4. If nobody claims in 2 minutes, the next 3 are offered; when the list is empty, the slot returns to `AVAILABLE`.
 
-1. A walk-in patient takes a token (`POST /tokens`). Token numbers are unique per doctor per day (database constraint).
-2. Each doctor's queue for today is kept in a Redis sorted set: booked patients are ordered by slot time, walk-ins by token time.
-3. The doctor calls the next patient (`POST /queues/{doctorId}/next`). The queue advances and a `QueueAdvanced` event is written to the outbox.
-4. Waiting patients connected to `GET /queues/{doctorId}/stream` receive their new position and expected wait over Server-Sent Events.
-5. Expected wait = patients ahead × the doctor's average consultation time (`doctors.avg_consult_minutes`).
+### 5.4 Notifications (Phase D)
+Business code writes events to the `outbox_events` table in the same transaction as the change. A relay publishes them to Kafka (`clinicq.appointment-events`, `clinicq.queue-events`). notification-service consumes them idempotently and sends emails or SMS; failed messages are retried, then parked on a dead-letter topic ([ADR-007](adr/ADR-007-outbox-kafka.md)).
 
-### 4.4 Payment with fallback (Planned: Sessions 17–18)
+### 5.5 Payment with fallback
+appointment-service calls payment-service with a timeout, retries and a circuit breaker. If it is slow or down, the appointment stays booked with `payment_mode = PAY_AT_CLINIC`.
 
-1. After booking, appointment-service calls payment-service with a timeout, retries and a circuit breaker (Resilience4j).
-2. If payment-service is slow or down, the appointment stays confirmed with `payment_mode = PAY_AT_CLINIC`, so payment never blocks a booking.
+## 6. Cross-cutting concerns
 
-## 5. Cross-cutting concerns
+| Concern | Approach | Status |
+| --- | --- | --- |
+| Double booking | Conditional updates + partial unique index | Planned |
+| Safe retries | `Idempotency-Key`, response stored in the same transaction | Planned |
+| Clinic isolation | `clinic_id` + Hibernate `@TenantId` | Planned |
+| Real-time | SSE + Redis Pub/Sub, virtual threads for open connections | Planned |
+| Reliable events | Outbox → Kafka, idempotent consumers, DLT | Planned |
+| Scheduled jobs | ShedLock so each job runs on one instance | Planned |
+| Auth | JWT; roles PATIENT, DOCTOR, CLINIC_ADMIN | Planned |
+| Errors | RFC 7807 `ProblemDetail` with stable codes | Planned |
+| Schema | Flyway migrations; Hibernate `validate` ([ADR-002](adr/ADR-002-postgresql-flyway.md)) | Built |
+| Testing | Testcontainers (PostgreSQL now; Redis, Kafka later) | Built |
+| Observability | Correlation IDs, Micrometer, Prometheus, Grafana; business metrics (avg wait, no-show rate) | Planned |
 
-| Concern | Approach | Where | Status |
-| --- | --- | --- | --- |
-| No double booking | Atomic conditional update for holds + partial unique index on `appointments.slot_id` | [ADR-003](adr/ADR-003-slot-locking.md) | Planned |
-| Safe retries | `Idempotency-Key` header; response stored in the same transaction | api.md | Planned |
-| Reliable events | Transactional outbox → Kafka; idempotent consumers | ADR (Session 19) | Planned |
-| Auth | JWT bearer tokens; roles PATIENT, DOCTOR, CLINIC_ADMIN | ADR (Session 11) | Planned |
-| Errors | RFC 7807 `ProblemDetail` with stable error codes | api.md | Planned |
-| Schema changes | Flyway migrations only; Hibernate `validate` | [ADR-002](adr/ADR-002-postgresql-flyway.md) | Built |
-| Testing | JUnit 5; integration tests on PostgreSQL 16 via Testcontainers | appointment-service tests | Built |
-| Observability | Correlation ID in every log line; Micrometer metrics; Prometheus + Grafana | Sessions 10, 25 | Planned |
-| Rate limiting | Bucket4j on hold and booking endpoints (HTTP 429) | Session 23 | Planned |
+## 7. Deployment (planned)
 
-## 6. Deployment (Planned: Sessions 27–29)
-
-- Multi-stage Dockerfile per service.
-- One `docker compose up` starts the services and PostgreSQL, Redis, Kafka, Mailpit, Prometheus and Grafana.
-- Hosted on one small cloud VM, with the Swagger UI link in the README.
-- GitHub Actions runs the build and all tests on every push.
+Docker image per service; one `docker compose up` starts services, PostgreSQL, Redis, Kafka, Mailpit, Prometheus and Grafana; hosted on one VM; GitHub Actions runs build and tests on every push.
