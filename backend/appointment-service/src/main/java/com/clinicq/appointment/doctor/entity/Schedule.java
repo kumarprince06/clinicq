@@ -43,7 +43,7 @@ public class Schedule extends BaseEntity {
     @Column(name = "slot_minutes", nullable = false)
     private int slotMinutes;
 
-    public Schedule(Doctor doctor, java.time.DayOfWeek dayOfWeek, LocalTime startTime,
+    public Schedule(Doctor doctor, DayOfWeek dayOfWeek, LocalTime startTime,
                     LocalTime endTime, int slotMinutes) {
         this.doctor = Objects.requireNonNull(doctor, "doctor is required");
         this.clinicId = doctor.getClinicId();
