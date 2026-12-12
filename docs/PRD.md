@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Author | Prince Kumar Sharma |
-| Version | 0.2 |
-| Last updated | 2026-12-10 |
+| Version | 0.3 |
+| Last updated | 2026-12-12 |
 
 ## 1. Problem
 
@@ -30,6 +30,7 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - Video consultations, prescriptions, medical records, insurance
 - Native mobile apps (API first; a web client comes later)
 - Real payment processing (a mock gateway stands in)
+- SMS and email notifications (WhatsApp is the only channel; see F5)
 
 ## 4. Headline features
 
@@ -49,6 +50,18 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - A slot is held for 5 minutes while the patient confirms; holds are atomic.
 - Booking requests are idempotent and rate-limited per user and per IP.
 
+### F4. Handling a doctor's sudden unavailability
+- When an admin adds a leave or removes schedule hours, they first see how many booked appointments are affected.
+- On confirm, one transaction saves the leave, blocks the affected slots and marks those appointments as cancelled by the clinic.
+- Every affected patient is notified on WhatsApp and gets a priority window (2 hours) to claim the earliest equivalent slots before they open to everyone; another doctor of the same specialty may be suggested.
+- A patient booking at the same moment can never book a slot that is being blocked.
+
+### F5. WhatsApp notifications
+- All patient notifications are sent on WhatsApp only, as pre-approved utility templates: booking confirmed, reminder, cancelled by clinic, doctor running late, "your turn is near", waitlist offer.
+- Patients opt in to WhatsApp updates at registration; no messages are sent without consent.
+- Delivery status (sent, delivered, read, failed) is recorded. Undelivered notifications appear on the clinic dashboard so staff can call those patients.
+- Development and demos cost nothing: a logging sender is used locally, and demos use Meta's free test number.
+
 ## 5. User stories
 
 | ID | Story | Priority |
@@ -65,13 +78,19 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | US-10 | As a patient, I want to claim an offered slot, and only one of the people offered it should get it. | Must |
 | US-11 | As a clinic admin, I want no-shows detected automatically so that their slots are reused. | Must |
 | US-12 | As a clinic admin, I want to manage doctors, weekly schedules, leaves and the daily slot release time. | Must |
-| US-13 | As a patient, I want reminders and "your turn is near" alerts. | Should |
+| US-13 | As a patient, I want booking confirmations, reminders and "your turn is near" alerts on WhatsApp. | Should |
 | US-14 | As a clinic admin, I want today's average wait and no-show rate. | Could |
+| US-15 | As a patient whose appointment is cancelled because the doctor is unavailable, I want to be told on WhatsApp right away and get first pick of new slots. | Must |
+| US-16 | As a clinic admin, I want to see how many bookings a leave affects before I confirm it. | Must |
+| US-17 | As a patient, I want to choose whether I receive WhatsApp updates. | Must |
+| US-18 | As a receptionist, I want to see notifications that failed to deliver so that I can call those patients. | Should |
 
 **Acceptance criteria (examples)**
 - US-02: given 500 patients request the same slot within one second, exactly one booking exists afterwards.
 - US-05: given the doctor's last three consultations took 12 minutes each, a patient with 4 people ahead sees roughly 48 minutes, not 4 × the default slot length.
 - US-10: given an offer to 3 patients, when two claim at the same moment, one gets the slot and the other sees "already taken".
+- US-15: given a doctor with 18 bookings on 24 Dec, when a leave for 24 Dec is confirmed, all 18 appointments are cancelled by the clinic in one transaction and 18 WhatsApp notifications are queued in the outbox.
+- US-16: given the same doctor, the impact preview reports 18 before anything is changed.
 
 ## 6. Non-functional requirements
 
@@ -84,6 +103,7 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | Security | BCrypt passwords, JWT auth, role checks, clinic isolation, rate limits |
 | Privacy | No medical records; no personal data in logs or events |
 | Operability | Correlation IDs in logs, Prometheus metrics, health checks |
+| Notifications | WhatsApp utility templates via the Cloud API; sent only after the transaction commits (outbox); zero cost in development and demos |
 
 ## 7. Success measures
 
@@ -99,6 +119,6 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | A | Foundations: multi-module build, clinic-scoped schema, schedules and slots, auth |
 | B | Fair booking (F3) |
 | C | Live queue (F1) |
-| D | Events and notifications |
+| D | Events and Whatsapp notifications; doctor-unavailability handling (F4) |
 | E | Waitlist auto-fill (F2) |
 | F | Metrics, load tests, Docker, CI, deployment |

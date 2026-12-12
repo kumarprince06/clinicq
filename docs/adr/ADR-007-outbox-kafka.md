@@ -7,8 +7,7 @@
 
 ## Context
 
-Bookings, cancellations, no-shows, delays, offers and "turn near" moments must reach patients by email or SMS. Sending from inside the business transaction couples it to the mail server; publishing to Kafka directly can lose the event if the transaction commits but the publish fails, or send an event for a change that rolled back.
-
+Bookings, cancellations, no-shows, delays, offers and "turn near" moments must reach patients on WhatsApp (ADR-010). Sending from inside the business transaction couples it to the messaging provider; publishing to Kafka directly can lose the event if the transaction commits but the publish fails, or send an event for a change that rolled back.
 ## Options considered
 
 1. **Send email inside the request.** Slow, and a mail outage breaks booking.
@@ -23,5 +22,5 @@ Option 4. Business code writes to `outbox_events` in the same transaction. A rel
 ## Consequences
 
 - No lost or phantom events; delivery is at-least-once, so consumers are idempotent.
-- Notifications keep working through mail or Kafka outages; events wait in the outbox.
+- Notifications keep working through messaging provider or Kafka outages; events wait in the outbox.
 - One more table and a relay job to operate and monitor (outbox lag is a metric).

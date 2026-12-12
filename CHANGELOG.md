@@ -2,6 +2,34 @@
 
 One entry per session. Newest first.
 
+## Session 4 · 2026-12-12
+
+**API**
+- All endpoints served under `/api/v1`, set once in `WebConfig` with a path prefix (PR #11)
+- Doctor API: add, get, paged list (by specialty and active state), update, activate and deactivate, nested under `/clinics/{clinicId}/doctors`
+- Every doctor lookup is scoped to the clinic (`findByIdAndClinicId`), so another clinic's doctor is "not found"
+
+**Fixes**
+- `WebConfig` used `@Configurable` instead of `@Configuration`, so the `/api/v1` prefix was not applied
+- New doctors were saved inactive (`boolean` default); they now default to active
+
+**Docs**
+- PRD v0.3: F4 doctor-unavailability handling and F5 WhatsApp-only notifications; user stories US-15 to US-18
+- ADR-009 (cancel, notify and prioritise rebooking on doctor leave) and ADR-010 (WhatsApp as the only notification channel)
+
+## Session 3 · 2026-12-11
+
+**Database**
+- V1 migration: clinics, users, doctors, schedules and leaves, with composite foreign keys for clinic isolation (PR #7)
+
+**Domain**
+- JPA entities with a shared `BaseEntity`, rich methods instead of setters, and `Role` and `Specialty` enums (PR #8)
+
+**API**
+- Clinic API: create, get, paged search by city and area, update details, update booking policy (PR #9)
+- One response envelope (`ApiResponse`, `PageResponse`) and a global exception handler: 400, 404, 422, and 500 only for real bugs
+- Fixed: Hibernate UTC setting now applied; removed a duplicate `DayOfWeek` enum (PR #10)
+
 ## Session 2 · 2026-12-10
 
 **Build**
