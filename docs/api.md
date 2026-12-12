@@ -63,6 +63,8 @@
 | GET | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Get weekly schedule | A |
 | PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Replace weekly schedule (empty list clears it) | A |
 | POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin, Receptionist | Block leave | A |
+| GET | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin, Receptionist | List upcoming leaves (not ended yet) | A |
+| DELETE | /clinics/{clinicId}/doctors/{doctorId}/leaves/{leaveId} | Admin, Receptionist | Cancel a leave that hasn't ended (204) | A |
 | PUT | /clinics/{clinicId}/settings | Admin | Release time, booking window | A |
 | GET | /clinics/{clinicId}/stats/today | Admin | Avg wait, no-show rate | F |
 

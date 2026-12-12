@@ -1,6 +1,15 @@
 # Changelog
 
 One entry per session. Newest first.
+## Session 5 · 2026-12-13
+
+**API**
+- Weekly schedule: GET and PUT (full replace) under `/clinics/{clinicId}/doctors/{doctorId}/schedule`; same-day blocks can't overlap and must divide into whole slots (PR #14)
+- Doctor leaves: add, list upcoming (future and ongoing), cancel; a leave can't end in the past (clinic's timezone), can't overlap another, and an ended leave can't be cancelled
+
+**Docs**
+- Doctor unavailability flow (ADR-009) and WhatsApp-only notifications (ADR-010) (PR #13)
+- Admin/receptionist role split, `RECEPTIONIST` in db-design and architecture, schedule endpoints in api.md (PR #15)
 
 ## Session 4 · 2026-12-12
 

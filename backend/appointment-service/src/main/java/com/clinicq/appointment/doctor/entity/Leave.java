@@ -40,7 +40,7 @@ public class Leave extends BaseEntity {
         this.doctor = Objects.requireNonNull(doctor, "doctor is required");
         this.clinicId = doctor.getClinicId();
         changeDates(fromDate, toDate);
-        this.reason = reason;
+        this.reason = (reason == null || reason.isBlank()) ? null : reason.strip();
     }
 
     public void changeDates(LocalDate fromDate, LocalDate toDate) {
