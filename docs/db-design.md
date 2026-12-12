@@ -44,7 +44,7 @@ erDiagram
 | id | bigserial PK | |
 | fist_name, last_name, email (unique, lower-case), phone | varchar | |
 | password_hash | varchar(100) | BCrypt |
-| role | varchar(20) | `PATIENT`, `DOCTOR`, `CLINIC_ADMIN` |
+| role | varchar(20) | `PATIENT`, `DOCTOR`, `RECEPTIONIST`, `CLINIC_ADMIN` |
 | clinic_id | bigint FK, null for patients | staff belong to one clinic |
 | created_at | timestamptz | |
 

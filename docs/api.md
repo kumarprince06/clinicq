@@ -60,8 +60,9 @@
 | GET | /me/offers | Patient | My open slot offers | E |
 | POST | /clinics/{clinicId}/offers/{offerId}/claim | Patient | Claim an offered slot | E |
 | POST | /clinics/{clinicId}/doctors | Admin | Add a doctor | A |
-| PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Weekly schedule | A |
-| POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin | Block leave | A |
+| GET | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Get weekly schedule | A |
+| PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Replace weekly schedule (empty list clears it) | A |
+| POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin, Receptionist | Block leave | A |
 | PUT | /clinics/{clinicId}/settings | Admin | Release time, booking window | A |
 | GET | /clinics/{clinicId}/stats/today | Admin | Avg wait, no-show rate | F |
 
