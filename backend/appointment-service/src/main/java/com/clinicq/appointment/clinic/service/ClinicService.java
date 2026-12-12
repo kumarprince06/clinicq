@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
@@ -99,6 +100,11 @@ public class ClinicService {
         );
 
         return ClinicResponse.from(clinic);
+    }
+
+    public LocalDate today(Long clinicId) {
+        Clinic clinic = findOrThrow(clinicId);
+        return LocalDate.now(ZoneId.of(clinic.getTimezone()));
     }
 
     private Clinic findOrThrow(Long id) {
