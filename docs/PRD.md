@@ -16,8 +16,8 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | --- | --- |
 | Patient | See the doctor without wasting hours; know exactly when to arrive |
 | Doctor | Keep the queue moving; fewer idle gaps from no-shows |
-| Clinic admin / receptionist | Set schedules, manage walk-ins and priority patients, fewer "how long?" questions |
-
+| Clinic admin | Manage doctors and weekly schedules, set the slot release time and booking window |
+| Receptionist | Check patients in, manage walk-ins and priority patients, add doctor leaves at short notice, fewer "how long?" questions |
 ## 3. Goals and non-goals
 
 **Goals**

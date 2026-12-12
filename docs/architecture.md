@@ -79,7 +79,7 @@ appointment-service calls payment-service with a timeout, retries and a circuit 
 | Real-time | SSE + Redis Pub/Sub, virtual threads for open connections | Planned |
 | Reliable events | Outbox → Kafka, idempotent consumers, DLT | Planned |
 | Scheduled jobs | ShedLock so each job runs on one instance | Planned |
-| Auth | JWT; roles PATIENT, DOCTOR, CLINIC_ADMIN | Planned |
+| Auth | JWT; roles PATIENT, DOCTOR, RECEPTIONIST, CLINIC_ADMIN | Planned |
 | Errors | RFC 7807 `ProblemDetail` with stable codes | Planned |
 | Schema | Flyway migrations; Hibernate `validate` ([ADR-002](adr/ADR-002-postgresql-flyway.md)) | Built |
 | Testing | Testcontainers (PostgreSQL now; Redis, Kafka later) | Built |
