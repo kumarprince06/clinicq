@@ -14,3 +14,5 @@ An ADR records one important technical decision: the context, the options, the c
 | [006](ADR-006-realtime-sse-redis-pubsub.md) | Server-Sent Events, fanned out with Redis Pub/Sub | Proposed |
 | [007](ADR-007-outbox-kafka.md) | Transactional outbox to Kafka for notifications | Proposed |
 | [008](ADR-008-waitlist-offers.md) | Offer freed slots to 3 waitlisted patients; first valid claim wins | Proposed |
+| [009](ADR-009-doctor-unavailability.md) | Cancel, notify and prioritise rebooking when a doctor becomes unavailable | Proposed |
+| [010](ADR-010-whatsapp-notifications.md) | WhatsApp as the only notification channel | Proposed |

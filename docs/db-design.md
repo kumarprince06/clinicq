@@ -146,7 +146,7 @@ Standard ShedLock table so each scheduled job runs on one instance.
 | `V2__slots.sql` | slots, shedlock | A |
 | `V3__appointments_idempotency.sql` | appointments, idempotency_keys | B |
 | `V4__queue.sql` | queue_entries, consultations, doctor_days | C |
-| `V5__outbox.sql` | outbox_events | D |
+| `V5__outbox_notifications.sql` | outbox_events, notifications (delivery status); users.whatsapp_opt_in| D |
 | `V6__waitlist.sql` | waitlist_entries, slot_offers | E |
 
-Applied migrations are never edited; changes go in a new migration.
+Phone numbers are stored in international format (`+91XXXXXXXXXX`). `notifications` records one row per message: appointment id, template name, status (`QUEUED`, `SENT`, `DELIVERED`, `READ`, `FAILED`) and the provider's message id, updated from WhatsApp delivery webhooks.
