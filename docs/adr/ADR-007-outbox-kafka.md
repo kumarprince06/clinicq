@@ -22,5 +22,5 @@ Option 4. Business code writes to `outbox_events` in the same transaction. A rel
 ## Consequences
 
 - No lost or phantom events; delivery is at-least-once, so consumers are idempotent.
-- Notifications keep working through mail or Kafka outages; events wait in the outbox.
+- Notifications keep working through messaging provider or Kafka outages; events wait in the outbox.
 - One more table and a relay job to operate and monitor (outbox lag is a metric).

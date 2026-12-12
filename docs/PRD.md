@@ -119,6 +119,6 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | A | Foundations: multi-module build, clinic-scoped schema, schedules and slots, auth |
 | B | Fair booking (F3) |
 | C | Live queue (F1) |
-| D | Events and notifications; doctor-unavailability handling (F4) |
+| D | Events and Whatsapp notifications; doctor-unavailability handling (F4) |
 | E | Waitlist auto-fill (F2) |
 | F | Metrics, load tests, Docker, CI, deployment |
