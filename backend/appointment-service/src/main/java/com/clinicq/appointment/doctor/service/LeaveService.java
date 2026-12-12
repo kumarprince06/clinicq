@@ -25,7 +25,7 @@ public class LeaveService {
     private final DoctorService doctorService;
 
     @Transactional
-    public LeaveResponse add(Long clinicId, Long doctorId, CreateLeaveRequest request) {
+    public LeaveResponse create(Long clinicId, Long doctorId, CreateLeaveRequest request) {
         Doctor doctor = doctorService.loadForClinic(clinicId, doctorId);   // 404s + tenant check
         LocalDate today = clinicService.today(clinicId);                    // "today" in the clinic's timezone
 
