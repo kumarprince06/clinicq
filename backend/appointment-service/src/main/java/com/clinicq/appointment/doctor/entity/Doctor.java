@@ -39,7 +39,7 @@ public class Doctor extends BaseEntity {
     private int defaultConsultMinutes = 10;
 
     @Column(name = "active", nullable = false)
-    private boolean active;
+    private boolean active = true;
 
     public Doctor(Long clinicId, String firstName, String lastName, Specialty specialty) {
         this.clinicId = Objects.requireNonNull(clinicId, "clinicId is required");

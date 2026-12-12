@@ -115,4 +115,12 @@ public class ClinicService {
         }
     }
 
+
+    /** Throws 404 if the clinic doesn't exist. Used by other features before working with a clinic's data. */
+    public void ensureExists(Long clinicId) {
+        if (!clinicRepository.existsById(clinicId)) {
+            throw new NotFoundException("Clinic", clinicId);
+        }
+    }
+
 }
