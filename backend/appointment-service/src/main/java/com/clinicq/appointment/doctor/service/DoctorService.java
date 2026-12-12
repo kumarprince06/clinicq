@@ -44,7 +44,7 @@ public class DoctorService {
     }
 
     /** Returns one doctor of the clinic, or 404. */
-    public DoctorResponse findById(Long clinicId, Long doctorId) {
+    public DoctorResponse getById(Long clinicId, Long doctorId) {
         return DoctorResponse.from(findOrThrow(clinicId, doctorId));
     }
 

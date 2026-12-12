@@ -1,6 +1,6 @@
 package com.clinicq.appointment.common.config;
 
-import org.springframework.beans.factory.annotation.Configurable;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * Web MVC settings shared by all features.
  */
-@Configurable
+@Configuration
 public class WebConfig implements WebMvcConfigurer {
 
     /** Current API version, prefixed to every controller in this application. */
