@@ -1,6 +1,18 @@
 # Changelog
 
 One entry per session. Newest first.
+
+## Session 6 · 2026-12-13
+
+**Tests and tooling**
+- 92 integration tests for clinic, doctor, schedule and leave APIs against real PostgreSQL (Testcontainers): tenant isolation, flush-order replace, clinic-timezone rules (PR #18)
+- Swagger UI and OpenAPI docs with springdoc, plus a docs test (PR #19)
+- GitHub Actions CI runs the build and all tests on every PR and on main; Qodana static analysis (PR #20)
+- Removed the unused Kotlin build setup; each step now compiles once
+
+**Docs**
+- AI assistance planned: PRD F6, user stories US-19 to US-24, ADR-011 (PR #17)
+
 ## Session 5 · 2026-12-13
 
 **API**
