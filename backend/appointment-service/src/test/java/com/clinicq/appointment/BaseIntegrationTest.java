@@ -30,7 +30,7 @@ public abstract class BaseIntegrationTest {
     private WebApplicationContext context;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    protected JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
