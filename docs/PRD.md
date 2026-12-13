@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Author | Prince Kumar Sharma |
-| Version | 0.3 |
-| Last updated | 2026-12-12 |
+| Version | 0.4 |
+| Last updated | 2026-12-13 |
 
 ## 1. Problem
 
@@ -31,6 +31,7 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - Native mobile apps (API first; a web client comes later)
 - Real payment processing (a mock gateway stands in)
 - SMS and email notifications (WhatsApp is the only channel; see F5)
+- AI diagnosis, treatment or medication advice (AI only routes, answers clinic questions and helps book; see F6)
 
 ## 4. Headline features
 
@@ -62,6 +63,14 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - Delivery status (sent, delivered, read, failed) is recorded. Undelivered notifications appear on the clinic dashboard so staff can call those patients.
 - Development and demos cost nothing: a logging sender is used locally, and demos use Meta's free test number.
 
+### F6. AI assistance
+- **Symptom to specialty:** a patient describes symptoms in their own words and gets a suggested specialty with matching doctors and free slots. The suggestion is limited to the clinic's known specialties and always says it is not a diagnosis.
+- **Red flags:** symptoms that may be an emergency (for example severe chest pain, stroke signs, heavy bleeding, breathing difficulty) never lead to booking. The patient is told to go to emergency care. Red flags are detected by plain rules in code before any AI call, so the check works even if the model is wrong or unavailable.
+- **Clinic FAQ assistant:** answers questions about the clinic (timings, fees, location, parking, what to bring) only from information the clinic has entered. If the answer isn't there, it says so and gives the clinic's phone number instead of guessing.
+- **WhatsApp booking assistant:** a patient can book, check or cancel an appointment by chatting on WhatsApp in English, Hindi or Hinglish. The assistant uses the same booking services as the API, so holds, fair booking and every other rule still apply.
+- **Works without AI:** if the model is slow or unavailable, symptom routing falls back to keyword rules, the FAQ assistant shows the clinic's contact details, and booking through the normal API is unaffected.
+- **Zero cost:** models run locally with Ollama in development; demos may use a free hosted tier. Real patient data is never sent to free hosted tiers.
+
 ## 5. User stories
 
 | ID | Story | Priority |
@@ -84,6 +93,12 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | US-16 | As a clinic admin, I want to see how many bookings a leave affects before I confirm it. | Must |
 | US-17 | As a patient, I want to choose whether I receive WhatsApp updates. | Must |
 | US-18 | As a receptionist, I want to see notifications that failed to deliver so that I can call those patients. | Should |
+| US-19 | As a patient, I want to describe my symptoms and be told which kind of doctor to see so that I book the right specialist. | Should |
+| US-20 | As a patient with emergency symptoms, I want to be told to go to emergency care instead of being offered a slot. | Must |
+| US-21 | As a patient, I want quick answers to questions about the clinic (timings, fees, location) without calling. | Should |
+| US-22 | As a clinic admin, I want to manage the clinic information the assistant uses so that its answers stay correct. | Should |
+| US-23 | As a patient, I want to book, check or cancel an appointment by chatting on WhatsApp in my own words. | Could |
+| US-24 | As a clinic, I want booking and the rest of ClinicQ to keep working when the AI is unavailable. | Must |
 
 **Acceptance criteria (examples)**
 - US-02: given 500 patients request the same slot within one second, exactly one booking exists afterwards.
@@ -91,6 +106,10 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - US-10: given an offer to 3 patients, when two claim at the same moment, one gets the slot and the other sees "already taken".
 - US-15: given a doctor with 18 bookings on 24 Dec, when a leave for 24 Dec is confirmed, all 18 appointments are cancelled by the clinic in one transaction and 18 WhatsApp notifications are queued in the outbox.
 - US-16: given the same doctor, the impact preview reports 18 before anything is changed.
+- US-19: given "itchy red rash on my arm for a week", the suggestion is Dermatology, with the clinic's dermatologists and their next free slots.
+- US-20: given "crushing chest pain and sweating", no slots are shown and the patient is told to seek emergency care, even if the AI model is switched off.
+- US-21: given a question the clinic information doesn't cover, the assistant says it doesn't know and shows the clinic's phone number.
+- US-24: given the AI model is stopped, symptom routing still returns a keyword-based suggestion and booking through the API succeeds.
 
 ## 6. Non-functional requirements
 
@@ -104,6 +123,7 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | Privacy | No medical records; no personal data in logs or events |
 | Operability | Correlation IDs in logs, Prometheus metrics, health checks |
 | Notifications | WhatsApp utility templates via the Cloud API; sent only after the transaction commits (outbox); zero cost in development and demos |
+| AI | Spring AI behind an interface with a non-AI fallback; AI calls time out after 5 seconds; red-flag checks in plain code; no real patient data sent to free hosted models; zero cost in development and demos |
 
 ## 7. Success measures
 
@@ -122,3 +142,5 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | D | Events and Whatsapp notifications; doctor-unavailability handling (F4) |
 | E | Waitlist auto-fill (F2) |
 | F | Metrics, load tests, Docker, CI, deployment |
+| G1 | AI symptom routing and clinic FAQ assistant (F6), built after A |
+| G2 | WhatsApp booking assistant (F6), built after B |

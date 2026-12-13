@@ -16,3 +16,4 @@ An ADR records one important technical decision: the context, the options, the c
 | [008](ADR-008-waitlist-offers.md) | Offer freed slots to 3 waitlisted patients; first valid claim wins | Proposed |
 | [009](ADR-009-doctor-unavailability.md) | Cancel, notify and prioritise rebooking when a doctor becomes unavailable | Proposed |
 | [010](ADR-010-whatsapp-notifications.md) | WhatsApp as the only notification channel | Proposed |
+| [011](ADR-011-ai-assistance.md) | AI assistance with Spring AI, local models and fallbacks | Proposed |
