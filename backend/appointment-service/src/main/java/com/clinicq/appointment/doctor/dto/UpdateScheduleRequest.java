@@ -7,6 +7,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record UpdateScheduleRequest(
-        @NotNull @Size(max = 50) @Valid List<ScheduleBlockRequest> blocks
+        @NotNull @Size(max = 50)  List<@Valid ScheduleBlockRequest> blocks
         ) {
 }
