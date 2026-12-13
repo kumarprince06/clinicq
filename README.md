@@ -2,8 +2,7 @@
 
 ClinicQ cuts the hours patients spend in clinic waiting rooms. Patients book a slot or take a walk-in token and follow a **live queue that predicts its own waiting time**, so they arrive just before their turn. Freed slots are **refilled automatically from a waitlist**, and booking stays **fair when hundreds of patients rush for slots at release time**.
 
-![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue) ![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)
-<!-- Add the CI badge here once GitHub Actions is set up -->
+![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen) ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue) ![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey) [![CI](https://github.com/kumarprince06/clinicq/actions/workflows/ci.yml/badge.svg)](https://github.com/kumarprince06/clinicq/actions/workflows/ci.yml)
 
 ## The problem
 
