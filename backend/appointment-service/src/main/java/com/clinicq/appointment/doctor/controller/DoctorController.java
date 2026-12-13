@@ -7,6 +7,8 @@ import com.clinicq.appointment.doctor.dto.DoctorResponse;
 import com.clinicq.appointment.doctor.dto.UpdateDoctorRequest;
 import com.clinicq.appointment.doctor.enums.Specialty;
 import com.clinicq.appointment.doctor.service.DoctorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -22,12 +24,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Doctors", description = "Doctors of a clinic: add, list, update, activate and deactivate")
 @RestController
 @RequestMapping("/clinics/{clinicId}/doctors")
 @RequiredArgsConstructor
 public class DoctorController {
     private final DoctorService doctorService;
 
+    @Operation(summary = "Add a doctor to a clinic",
+            description = "defaultConsultMinutes is optional (1-120, default 10). New doctors are active.")
     @PostMapping
     public ResponseEntity<ApiResponse<DoctorResponse>> create(
             @PathVariable Long clinicId,
@@ -39,6 +44,8 @@ public class DoctorController {
                 .body(ApiResponse.ok(created, "Doctor added"));
     }
 
+    @Operation(summary = "Get a doctor",
+            description = "A doctor from another clinic returns 404, as if it didn't exist.")
     @GetMapping("/{doctorId}")
     public ResponseEntity<ApiResponse<DoctorResponse>> getById(
             @PathVariable Long clinicId,
@@ -46,6 +53,9 @@ public class DoctorController {
         return ResponseEntity.ok(ApiResponse.ok(doctorService.getById(clinicId, doctorId)));
     }
 
+    @Operation(summary = "List a clinic's doctors",
+            description = "Active doctors by default (active=false lists inactive ones). "
+                    + "Optional specialty filter. Sorted by last name by default.")
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<DoctorResponse>>> list(
             @PathVariable Long clinicId,
@@ -57,6 +67,9 @@ public class DoctorController {
         return ResponseEntity.ok(ApiResponse.ok(doctorService.list(clinicId, specialty, active, pageable)));
     }
 
+
+    @Operation(summary = "Update a doctor",
+            description = "Full replace: all fields, including defaultConsultMinutes, are required.")
     @PutMapping("/{doctorId}")
     public ResponseEntity<ApiResponse<DoctorResponse>> update(
             @PathVariable Long clinicId,
@@ -67,6 +80,8 @@ public class DoctorController {
         return ResponseEntity.ok(ApiResponse.ok(updated, "Doctor updated"));
     }
 
+    @Operation(summary = "Deactivate a doctor",
+            description = "Hides the doctor from the default list. Calling it again is safe (idempotent).")
     @PostMapping("/{doctorId}/deactivate")
     public ResponseEntity<ApiResponse<DoctorResponse>> deactivate(
             @PathVariable Long clinicId,
@@ -75,6 +90,7 @@ public class DoctorController {
         return ResponseEntity.ok(ApiResponse.ok(doctorService.deactivate(clinicId, doctorId), "Doctor deactivated"));
     }
 
+    @Operation(summary = "Activate a doctor", description = "Calling it again is safe (idempotent).")
     @PostMapping("/{doctorId}/activate")
     public ResponseEntity<ApiResponse<DoctorResponse>> activate(
             @PathVariable Long clinicId,
