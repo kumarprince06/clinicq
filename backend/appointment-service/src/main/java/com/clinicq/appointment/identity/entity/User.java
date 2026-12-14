@@ -31,7 +31,7 @@ public class User extends BaseEntity {
     @Column(name = "phone", nullable = false, length = 20)
     private String phone;
 
-    @Column(name = "password_hash")
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
     @Column(name = "failed_logins", nullable = false)
@@ -98,7 +98,7 @@ public class User extends BaseEntity {
         lockedUntil = null;
     }
 
-    private static String normalizeEmail(String email) {
+    public static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 }
