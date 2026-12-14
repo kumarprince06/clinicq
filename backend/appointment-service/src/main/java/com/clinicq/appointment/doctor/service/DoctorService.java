@@ -15,6 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * Use cases for a clinic's doctors. Every lookup is scoped to the clinic in the URL,
  * so a doctor from another clinic is simply "not found".
@@ -111,4 +113,8 @@ public class DoctorService {
         return doctorRepository.findByIdAndClinicId(doctorId, clinicId).orElseThrow(() -> new NotFoundException("Doctor", doctorId));
     }
 
+    /** Active doctors of a clinic, for slot generation. */
+    public List<Doctor> findActive(Long clinicId) {
+        return doctorRepository.findByClinicIdAndActiveTrue(clinicId);
+    }
 }

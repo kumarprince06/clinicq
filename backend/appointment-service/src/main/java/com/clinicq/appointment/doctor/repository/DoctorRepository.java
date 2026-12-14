@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
@@ -15,4 +16,6 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     Page<Doctor> findByClinicIdAndActive(Long clinicId, boolean active, Pageable pageable);
 
     Page<Doctor> findByClinicIdAndSpecialtyAndActive(Long clinicId, Specialty specialty, boolean active, Pageable pageable);
+
+    List<Doctor> findByClinicIdAndActiveTrue(Long clinicId);
 }

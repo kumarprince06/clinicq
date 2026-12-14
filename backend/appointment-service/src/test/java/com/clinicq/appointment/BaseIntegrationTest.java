@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Base for all integration tests: the full app + real PostgreSQL (Testcontainers).
  * Every subclass shares ONE Spring context and ONE container (same config → cached context).
  */
-@SpringBootTest
+@SpringBootTest(properties = "clinicq.slots.generation-enabled=false")
 @Import(TestcontainersConfiguration.class)
 public abstract class BaseIntegrationTest {
 
@@ -39,7 +39,7 @@ public abstract class BaseIntegrationTest {
 
         // Each test starts with empty tables and ids from 1; flyway_schema_history is kept
         jdbcTemplate.execute(
-                "TRUNCATE TABLE leaves, schedules, doctors, users, clinics RESTART IDENTITY CASCADE");
+                "TRUNCATE TABLE slots, leaves, schedules, doctors, users, clinics RESTART IDENTITY CASCADE");
     }
 
     // ---------- helpers: create data through the real API, return the new id ----------

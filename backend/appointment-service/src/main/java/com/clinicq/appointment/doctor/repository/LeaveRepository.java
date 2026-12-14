@@ -17,4 +17,8 @@ public interface LeaveRepository extends JpaRepository<Leave, Long> {
 
     // DELETE lookup, scoped to the doctor
     Optional<Leave> findByIdAndDoctorId(Long id, Long doctorId);
+
+    // Leaves overlapping [from, to]: existing.from <= to AND existing.to >= from (pass "to" first)
+    List<Leave> findByDoctorIdAndFromDateLessThanEqualAndToDateGreaterThanEqual(
+            Long doctorId, LocalDate to, LocalDate from);
 }

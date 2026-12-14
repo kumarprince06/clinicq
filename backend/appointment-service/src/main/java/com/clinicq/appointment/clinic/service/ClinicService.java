@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Use cases for managing clinics: onboarding, lookup, search and settings.
@@ -100,6 +101,11 @@ public class ClinicService {
         );
 
         return ClinicResponse.from(clinic);
+    }
+
+    /** All clinic ids, for background jobs. */
+    public List<Long> findAllIds() {
+        return clinicRepository.findAllIds();
     }
 
     public LocalDate today(Long clinicId) {
