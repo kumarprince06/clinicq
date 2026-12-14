@@ -1,16 +1,14 @@
 package com.clinicq.appointment.identity.entity;
 
 import com.clinicq.appointment.common.entity.BaseEntity;
-import com.clinicq.appointment.identity.enums.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -21,7 +19,7 @@ import java.util.Objects;
 public class User extends BaseEntity {
 
     @Column(name = "first_name", nullable = false, length = 60)
-    private String  firstName;
+    private String firstName;
 
     @Column(name = "last_name", nullable = false, length = 60)
     private String lastName;
@@ -32,42 +30,40 @@ public class User extends BaseEntity {
     @Column(name = "phone", nullable = false, length = 20)
     private String phone;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, length = 20)
-    private Role role;
+    @Column(name = "failed_logins", nullable = false)
+    private int failedLogins;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
 
 
-    @Column(name = "clinic_id")
-    private Long clinicId;
-
-    private User(String firstName, String lastName, String email, String phone,
-                 String passwordHash, Role role, Long clinicId) {
+    private User(String firstName, String lastName, String email, String phone, String passwordHash) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = normalizeEmail(email);
         this.phone = phone;
         this.passwordHash = passwordHash;
-        this.role = role;
-        this.clinicId = clinicId;
+        this.failedLogins = 0;
     }
 
-    /** A patient is platform-wide: no clinic. */
-    public static User patient(String firstName, String lastName, String email,
-                               String phone, String passwordHash) {
-        return new User(firstName, lastName, email, phone, passwordHash, Role.PATIENT, null);
+    /** Self-registration (a patient, or the first admin at clinic signup): has a password straight away. */
+    public static User register(String firstName, String lastName, String email, String phone,
+                                String passwordHash) {
+        Objects.requireNonNull(passwordHash, "passwordHash is required for registration");
+        return new User(firstName, lastName, email, phone, passwordHash);
     }
 
-    /** Staff (doctor, receptionist, clinic admin) always belong to one clinic. */
-    public static User staff(String firstName, String lastName, String email, String phone,
-                             String passwordHash, Role role, Long clinicId) {
-        if (role == Role.PATIENT) {
-            throw new IllegalArgumentException("Use User.patient(...) for patients");
-        }
-        Objects.requireNonNull(clinicId, "Staff must belong to a clinic");
-        return new User(firstName, lastName, email, phone, passwordHash, role, clinicId);
+    /** Invited staff: no password until they accept the invitation, so they can't log in yet. */
+    public static User invited(String firstName, String lastName, String email, String phone) {
+        return new User(firstName, lastName, email, phone, null);
+    }
+
+    /** False for an invited person who hasn't set a password yet. */
+    public boolean canLogIn() {
+        return passwordHash != null;
     }
 
     public void updateProfile(String firstName, String lastName, String phone) {
@@ -77,7 +73,8 @@ public class User extends BaseEntity {
     }
 
     public void changePassword(String newPasswordHash) {
-        this.passwordHash = newPasswordHash;
+
+        this.passwordHash = Objects.requireNonNull(newPasswordHash, "newPasswordHash is required");
     }
 
     private static String normalizeEmail(String email) {
