@@ -18,7 +18,7 @@ import java.util.List;
  * Pure slot maths: one doctor, one date → that day's slots.
  * No Spring, no database, no clock: the same inputs always give the same output.
  */
-public class SlotGenerator {
+public final class SlotGenerator {
 
     private SlotGenerator() {
     }   // utility class, never instantiated
@@ -27,7 +27,7 @@ public class SlotGenerator {
             Long clinicId, Long doctorId,
             LocalDate date, List<Schedule> blocks,
             List<Leave> leaves, ZoneId zone,
-            LocalTime releasedTime, int windowDays
+            LocalTime releaseTime, int windowDays
     ) {
         // Rule 2: no slots on a leave day
         boolean onLeave = leaves.stream().anyMatch(leave -> leave.covers(date));
@@ -36,7 +36,7 @@ public class SlotGenerator {
         }
 
         // Rule 5: every slot of this date opens at the same moment
-        Instant releasedAt = toInstant(date.minusDays(windowDays), releasedTime, zone);
+        Instant releasedAt = releaseMoment(date, zone, releaseTime, windowDays);
 
         DayOfWeek day = date.getDayOfWeek();
         List<Slot> slots = new ArrayList<>();
@@ -69,5 +69,10 @@ public class SlotGenerator {
 
     private static Instant toInstant(LocalDate date, LocalTime time, ZoneId zone) {
         return ZonedDateTime.of(date, time, zone).toInstant();
+    }
+
+    /** When slots for `date` open: windowDays earlier, at the clinic's release time. */
+    public static Instant releaseMoment(LocalDate date, ZoneId zone, LocalTime releaseTime, int windowDays) {
+        return ZonedDateTime.of(date.minusDays(windowDays), releaseTime, zone).toInstant();
     }
 }
