@@ -8,6 +8,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
@@ -75,6 +76,26 @@ public class User extends BaseEntity {
     public void changePassword(String newPasswordHash) {
 
         this.passwordHash = Objects.requireNonNull(newPasswordHash, "newPasswordHash is required");
+    }
+
+    /** True while a lock from too many failed logins is still running. */
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    /** One more wrong password. At the limit: lock for a while and start counting again from 0. */
+    public void recordFailedLogin(Instant now, int maxAttempts, Duration lockFor) {
+        failedLogins++;
+        if (failedLogins >= maxAttempts) {
+            lockedUntil = now.plus(lockFor);
+            failedLogins = 0;
+        }
+    }
+
+    /** Correct password: forget earlier failures and any expired lock. */
+    public void recordSuccessfulLogin() {
+        failedLogins = 0;
+        lockedUntil = null;
     }
 
     private static String normalizeEmail(String email) {

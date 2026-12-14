@@ -1,6 +1,7 @@
 package com.clinicq.appointment.common.web;
 
 import com.clinicq.appointment.common.exception.BusinessException;
+import com.clinicq.appointment.common.exception.InvalidCredentialsException;
 import com.clinicq.appointment.common.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.core.PropertyReferenceException;
@@ -83,4 +84,9 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error("Something went wrong. Please try again."));
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidCredentials(InvalidCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
 }
