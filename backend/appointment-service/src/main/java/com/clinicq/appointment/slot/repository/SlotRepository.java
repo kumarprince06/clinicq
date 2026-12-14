@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
 public interface SlotRepository extends JpaRepository<Slot, Long> {
 
@@ -23,4 +24,19 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
                        @Param("endsAt") Instant endsAt,
                        @Param("status") String status,
                        @Param("releasedAt") Instant releasedAt);
+
+    // Bookable slots of one doctor starting in [from, to): available, released, not started yet
+    @Query("""
+        select s from Slot s
+        where s.doctorId = :doctorId
+          and s.startsAt >= :from and s.startsAt < :to
+          and s.status = com.clinicq.appointment.slot.enums.SlotStatus.AVAILABLE
+          and s.releasedAt <= :now
+          and s.startsAt > :now
+        order by s.startsAt
+        """)
+    List<Slot> findBookable(@Param("doctorId") Long doctorId,
+                            @Param("from") Instant from,
+                            @Param("to") Instant to,
+                            @Param("now") Instant now);
 }
