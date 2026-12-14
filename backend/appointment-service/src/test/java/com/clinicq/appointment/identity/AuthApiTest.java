@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -240,6 +241,84 @@ class AuthApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.data.memberships[*].role", contains("CLINIC_ADMIN", "DOCTOR"))));
 
         assertThat(jwtDecoder.decode(token).hasClaim("clinic_id")).isFalse();
+    }
+
+    // ================================ Select clinic / me =================================
+
+    @Test
+    void selectClinic_withoutToken_returns401() throws Exception {
+        mockMvc.perform(post(API + "/auth/select-clinic").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clinicId\":1}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void selectClinic_returnsClinicToken_forAClinicYouBelongTo() throws Exception {
+        register("rahul@gmail.com", PASSWORD);
+        long zeta = createClinic("Zeta Care", "Asia/Kolkata");
+        long apollo = createClinic("Apollo Clinic", "Asia/Kolkata");
+        addMembership(1, zeta, "DOCTOR");
+        addMembership(1, apollo, "CLINIC_ADMIN");
+        String accountToken = tokenFrom(login("rahul@gmail.com", PASSWORD));
+
+        String clinicToken = tokenFrom(mockMvc.perform(post(API + "/auth/select-clinic")
+                        .header("Authorization", "Bearer " + accountToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clinicId\":" + zeta + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.clinicId", is((int) zeta)))
+                .andExpect(jsonPath("$.data.role", is("DOCTOR")))
+                .andExpect(jsonPath("$.data.memberships", hasSize(2))));
+
+        assertThat(((Number) jwtDecoder.decode(clinicToken).getClaim("clinic_id")).longValue()).isEqualTo(zeta);
+    }
+
+    @Test
+    void selectClinic_forAClinicYouDontBelongTo_returns403() throws Exception {
+        register("rahul@gmail.com", PASSWORD);
+        long other = createClinic("Other Clinic", "Asia/Kolkata");
+        String token = tokenFrom(login("rahul@gmail.com", PASSWORD));
+
+        mockMvc.perform(post(API + "/auth/select-clinic")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clinicId\":" + other + "}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message", is("You are not a member of this clinic")));
+    }
+
+    @Test
+    void me_withAccountToken_returnsThePerson_withoutClinic() throws Exception {
+        String token = tokenFrom(register("rahul@gmail.com", PASSWORD));
+
+        mockMvc.perform(get(API + "/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id", is(1)))
+                .andExpect(jsonPath("$.data.email", is("rahul@gmail.com")))
+                .andExpect(jsonPath("$.data.phone", is("+919876543210")))
+                .andExpect(jsonPath("$.data.clinicId", nullValue()))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void me_withClinicToken_returnsTheClinicAndRole() throws Exception {
+        register("rahul@gmail.com", PASSWORD);
+        long clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
+        addMembership(1, clinicId, "RECEPTIONIST");
+        String token = tokenFrom(login("rahul@gmail.com", PASSWORD));   // one clinic → clinic token
+
+        mockMvc.perform(get(API + "/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.clinicId", is((int) clinicId)))
+                .andExpect(jsonPath("$.data.role", is("RECEPTIONIST")));
+    }
+
+    @Test
+    void me_withTamperedToken_returns401() throws Exception {
+        String token = tokenFrom(register("rahul@gmail.com", PASSWORD));
+
+        mockMvc.perform(get(API + "/auth/me").header("Authorization", "Bearer " + token + "x"))
+                .andExpect(status().isUnauthorized());
     }
 
     // ====================================== Helpers =======================================

@@ -2,14 +2,17 @@ package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.clinic.service.ClinicService;
 import com.clinicq.appointment.common.exception.BusinessException;
+import com.clinicq.appointment.common.exception.ForbiddenException;
 import com.clinicq.appointment.common.exception.InvalidCredentialsException;
 import com.clinicq.appointment.identity.dto.AuthResponse;
 import com.clinicq.appointment.identity.dto.LoginRequest;
+import com.clinicq.appointment.identity.dto.MeResponse;
 import com.clinicq.appointment.identity.dto.MembershipSummary;
 import com.clinicq.appointment.identity.dto.RegisterRequest;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.User;
 import com.clinicq.appointment.identity.enums.Permission;
+import com.clinicq.appointment.identity.enums.Role;
 import com.clinicq.appointment.identity.repository.ClinicMembershipRepository;
 import com.clinicq.appointment.identity.repository.ClinicRolePermissionRepository;
 import com.clinicq.appointment.identity.repository.UserRepository;
@@ -111,6 +114,32 @@ public class AuthService {
         return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
 
 
+    }
+
+    /** Switch the session to one clinic: a new token scoped to it. Works with an account or a clinic token. */
+    public AuthResponse selectClinic(Long userId, Long clinicId) {
+        User user = loadActiveUser(userId);
+
+        ClinicMembership membership = clinicMembershipRepository.findByUserIdAndClinicId(userId, clinicId)
+                .orElseThrow(() -> new ForbiddenException("You are not a member of this clinic"));
+
+        List<MembershipSummary> summaries = toSummaries(clinicMembershipRepository.findByUserId(userId));
+        return AuthResponse.forClinic(
+                tokenService.clinicToken(user, membership, permissionsFor(membership)), membership, summaries);
+    }
+
+    /** The person behind the token; clinicId and role come from the token itself. */
+    public MeResponse me(Long userId, Long clinicIdFromToken, Role roleFromToken) {
+        User user = loadActiveUser(userId);
+        List<MembershipSummary> summaries = toSummaries(clinicMembershipRepository.findByUserId(userId));
+        return MeResponse.from(user, clinicIdFromToken, roleFromToken, summaries);
+    }
+
+    /** The token is valid, but its account may have been removed or reset since it was issued. */
+    private User loadActiveUser(Long userId) {
+        return userRepository.findById(userId)
+                .filter(User::canLogIn)
+                .orElseThrow(InvalidCredentialsException::new);
     }
 
     /** Admins always hold every permission (no stored rows); other roles use this clinic's settings. */

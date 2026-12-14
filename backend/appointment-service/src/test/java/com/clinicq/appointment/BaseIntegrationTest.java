@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,8 +36,7 @@ public abstract class BaseIntegrationTest {
     @BeforeEach
     void setUp() {
         // MockMvc on the real app: same controllers, /api/v1 prefix, validation and exception handler
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
-
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         // Each test starts with empty tables and ids from 1; flyway_schema_history is kept
         jdbcTemplate.execute(
                 "TRUNCATE TABLE slots, leaves, schedules, doctors, users, clinics RESTART IDENTITY CASCADE");
