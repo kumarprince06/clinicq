@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 
@@ -50,7 +51,7 @@ public class TokenService {
     }
 
     private JwtClaimsSet.Builder baseClaims(User user) {
-        Instant now = clock.instant();
+        Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
         return JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject(String.valueOf(user.getId()))          // "sub" = who the token is about
