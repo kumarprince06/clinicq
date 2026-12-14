@@ -42,3 +42,5 @@ Option 3, with stateless JWTs.
 - Negative: switching clinics needs a new token (one extra call).
 - Negative: the PRD non-goal on email is narrowed to appointment notifications; account emails need an email provider at deployment (free tiers exist; development uses Mailpit).
 - Follow-up: V3 migration (memberships, account tokens, role permissions; users lose role and clinic_id, gain lockout columns, and password_hash becomes nullable; doctors.user_id is no longer unique). Later: stop one person's schedules overlapping across clinics, a personal leave that applies to all their clinics, and password reset using the token mechanism.
+- No refresh tokens in the first version (1-hour access tokens). **To change right after the auth phase:**
+    clinic staff work full shifts, so re-login every hour is not acceptable. Refresh tokens with rotation → ADR-013.

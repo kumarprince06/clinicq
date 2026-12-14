@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Use cases for managing clinics: onboarding, lookup, search and settings.
@@ -111,6 +114,12 @@ public class ClinicService {
     public LocalDate today(Long clinicId) {
         Clinic clinic = findOrThrow(clinicId);
         return LocalDate.now(ZoneId.of(clinic.getTimezone()));
+    }
+
+    /** Clinic names by id, in one query (for lists such as "clinics you work at"). Unknown ids are left out. */
+    public Map<Long, String> findNames(Collection<Long> ids) {
+        return clinicRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Clinic::getId, Clinic::getName));
     }
 
     private Clinic findOrThrow(Long id) {
