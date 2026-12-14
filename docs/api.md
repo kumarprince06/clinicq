@@ -9,7 +9,7 @@
 
 - Base path `/api/v1`. Clinic-scoped routes start with `/clinics/{clinicId}`.
 - JSON; times in ISO-8601 with offset; money in paise.
-- `Authorization: Bearer <JWT>` except register, login and public search. Staff tokens carry `clinic_id`, which must match the path.
+- `Authorization: Bearer <JWT>` except clinic signup, register, login, accepting an invitation and public reads. Staff with several clinics call `/auth/select-clinic` after login to get a token for one clinic; that token's `clinic_id` must match `{clinicId}` in the path, and the token's permissions must include the one the endpoint needs.
 - `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
 - Pagination: `?page=0&size=20` (max 100) → `{ "items": [...], "page": 0, "size": 20, "total": 57 }`.
 - Errors: RFC 7807 `application/problem+json` with a `code`.
@@ -37,8 +37,18 @@
 
 | Method | Path | Role | Purpose | Phase |
 | --- | --- | --- | --- | --- |
-| POST | /auth/register | Public | Create a patient account | A |
-| POST | /auth/login | Public | Get an access token | A |
+| POST | /clinics | Public | Clinic signup: the clinic and its first admin | A |
+| POST | /auth/register | Public | Create an account (any account can book as a patient) | A |
+| POST | /auth/login | Public | Get a token and the user's clinic memberships | A |
+| POST | /auth/select-clinic | Logged in | Get a token for one clinic where the user is staff | A |
+| POST | /auth/accept-invite | Public (token in body) | Set a password from an invitation link | A |
+| GET | /me | Logged in | Current user and memberships | A |
+| POST | /clinics/{clinicId}/staff | Admin | Add a doctor, receptionist or admin by email | A |
+| GET | /clinics/{clinicId}/staff | Admin | List the clinic's staff | A |
+| DELETE | /clinics/{clinicId}/staff/{userId} | Admin | Remove a staff member from the clinic (the account stays) | A |
+| POST | /clinics/{clinicId}/staff/{userId}/resend-invite | Admin | Send a new invitation link (the previous one stops working) | A |
+| GET | /clinics/{clinicId}/role-permissions | Admin | Permissions of each role at this clinic | A |
+| PUT | /clinics/{clinicId}/role-permissions/{role} | Admin | Replace the permissions of DOCTOR or RECEPTIONIST | A |
 | GET | /clinics?city=&area= | Public | Find clinics | A |
 | GET | /clinics/{clinicId}/doctors?specialty= | Public | Doctors at a clinic | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/slots?date= | Public | Bookable slots | A |

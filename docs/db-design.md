@@ -13,7 +13,10 @@ Every clinic-owned table has `clinic_id` ([ADR-004](adr/ADR-004-multi-tenancy.md
 ```mermaid
 erDiagram
     CLINICS ||--o{ DOCTORS : employs
-    CLINICS ||--o{ USERS : "staff of"
+    USERS ||--o{ CLINIC_MEMBERSHIPS : holds
+    CLINICS ||--o{ CLINIC_MEMBERSHIPS : "staffed by"
+    CLINICS ||--o{ CLINIC_ROLE_PERMISSIONS : configures
+    USERS ||--o{ ACCOUNT_TOKENS : receives
     DOCTORS ||--o{ SCHEDULES : "works by"
     DOCTORS ||--o{ LEAVES : takes
     DOCTORS ||--o{ SLOTS : has
@@ -39,17 +42,56 @@ erDiagram
 | created_at | timestamptz | |
 
 ### users
+One row per person. Any user can book as a patient; staff roles live in `clinic_memberships`.
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | bigserial PK | |
-| fist_name, last_name, email (unique, lower-case), phone | varchar | |
-| password_hash | varchar(100) | BCrypt |
-| role | varchar(20) | `PATIENT`, `DOCTOR`, `RECEPTIONIST`, `CLINIC_ADMIN` |
-| clinic_id | bigint FK, null for patients | staff belong to one clinic |
+| first_name, last_name, email (unique, lower-case), phone | varchar | |
+| password_hash | varchar(100), nullable | BCrypt; null until an invited person sets their password (they can't log in before that) |
+| failed_logins | int default 0 | reset on a successful login |
+| locked_until | timestamptz, nullable | set for 15 minutes after 5 failed logins in a row |
 | created_at | timestamptz | |
 
+### clinic_memberships
+A person's job at one clinic. A doctor at three clinics has three rows, with one role at each.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigserial PK | |
+| user_id | bigint FK users | |
+| clinic_id | bigint FK clinics | |
+| role | varchar(20) | `DOCTOR`, `RECEPTIONIST`, `CLINIC_ADMIN` |
+| created_at | timestamptz | |
+
+Unique `(user_id, clinic_id)`: one role per person per clinic.
+
+### account_tokens
+One-time links sent by email: staff invitations now, password resets later.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigserial PK | |
+| user_id | bigint FK users | |
+| purpose | varchar(20) | `INVITE` (later `PASSWORD_RESET`) |
+| token_hash | varchar(64) | SHA-256 of the token in the link; the token itself is never stored |
+| expires_at | timestamptz | 72 hours for invitations |
+| used_at | timestamptz, nullable | set when the password is set (not when the link is opened); a used or replaced token is rejected |
+| created_at | timestamptz | |
+
+### clinic_role_permissions
+What each role may do at one clinic. Seeded from the defaults in code when a clinic signs up; admins can change the rows for `DOCTOR` and `RECEPTIONIST`. `CLINIC_ADMIN` has no rows: it always has every permission.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| clinic_id | bigint FK clinics | |
+| role | varchar(20) | `DOCTOR` or `RECEPTIONIST` |
+| permission | varchar(40) | a value of the `Permission` enum in code |
+
+Primary key `(clinic_id, role, permission)`.
+
 ### doctors
-`id`, `clinic_id`, `user_id` (unique, nullable), `first_name`, `last_name`, `specialty`, `default_consult_minutes` (default 10), `active`.
+`id`, `clinic_id`, `user_id` (nullable; one person can be a doctor at several clinics, one row per clinic), `first_name`, `last_name`, `specialty`, `default_consult_minutes` (default 10), `active`.
 
 ### schedules
 `id`, `clinic_id`, `doctor_id`, `day_of_week` (1–7), `start_time`, `end_time`, `slot_minutes`. Unique `(doctor_id, day_of_week, start_time)`.
@@ -143,10 +185,11 @@ Standard ShedLock table so each scheduled job runs on one instance.
 | Migration | Contents | Phase |
 | --- | --- | --- |
 | `V1__clinics_users_doctors.sql` | clinics, users, doctors, schedules, leaves | A |
-| `V2__slots.sql` | slots, shedlock | A |
-| `V3__appointments_idempotency.sql` | appointments, idempotency_keys | B |
-| `V4__queue.sql` | queue_entries, consultations, doctor_days | C |
-| `V5__outbox_notifications.sql` | outbox_events, notifications (delivery status); users.whatsapp_opt_in| D |
-| `V6__waitlist.sql` | waitlist_entries, slot_offers | E |
+| `V2__slots.sql` | slots | A |
+| `V3__clinic_memberships.sql` | clinic_memberships, account_tokens, clinic_role_permissions; users loses role and clinic_id, gains failed_logins and locked_until, password_hash becomes nullable; doctors.user_id no longer unique | A |
+| `V4__appointments_idempotency.sql` | appointments, idempotency_keys; slot hold columns and version | B |
+| `V5__queue.sql` | queue_entries, consultations, doctor_days | C |
+| `V6__outbox_notifications.sql` | outbox_events, notifications (delivery status); users.whatsapp_opt_in | D |
+| `V7__waitlist.sql` | waitlist_entries, slot_offers; slot offer columns; shedlock if several instances run | E |
 
 Phone numbers are stored in international format (`+91XXXXXXXXXX`). `notifications` records one row per message: appointment id, template name, status (`QUEUED`, `SENT`, `DELIVERED`, `READ`, `FAILED`) and the provider's message id, updated from WhatsApp delivery webhooks.
