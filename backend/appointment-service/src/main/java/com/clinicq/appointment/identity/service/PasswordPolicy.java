@@ -22,7 +22,7 @@ public final class PasswordPolicy {
     public static void checkPassword(String password) throws BusinessException {
         password = password.toLowerCase(Locale.ROOT);
         if (COMMON_PASSWORDS.contains(password)) {
-            throw new BusinessException("This password is too common. Choose a less preditable one.");
+            throw new BusinessException("This password is too common. Choose a less predictable one.");
         }
     }
 }

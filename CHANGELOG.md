@@ -2,6 +2,24 @@
 
 One entry per session. Newest first.
 
+## Session 7 · 2026-12-15
+
+**API**
+- Bookable slots: stored per doctor and day, generated hourly by an idempotent job, released at the clinic's release time minus the booking window; `GET /clinics/{clinicId}/doctors/{doctorId}/slots?date=` (PR #22, #23)
+- Accounts and tokens: register, log in, pick a clinic, and `GET /auth/me` under `/auth`; JWT (HS256, 1 hour) with clinic, role and permissions in clinic tokens (PR #25)
+- One person can work at several clinics with a different role at each (`clinic_memberships`); login returns a clinic token directly when there is only one
+
+**Security**
+- Passwords hashed with BCrypt; at least 8 characters and not a common password
+- 5 wrong passwords lock an account for 15 minutes; the failure count survives the 401 (`noRollbackFor`)
+- One message for unknown email, wrong password and invited users, with equal timing, so accounts can't be discovered
+- Bearer tokens checked by Spring Security on protected endpoints; 401 and 403 in the `ApiResponse` format
+- JWT secret only from `CLINICQ_JWT_SECRET`; the app refuses to start without a 32+ character secret
+
+**Docs**
+- Auth with clinic memberships, invitations and per-clinic permissions: PRD v0.5, db-design, api.md, ADR-012 (PR #24)
+- Refresh tokens planned right after the auth phase: staff work full shifts
+
 ## Session 6 · 2026-12-13
 
 **Tests and tooling**

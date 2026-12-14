@@ -70,8 +70,8 @@ public class AuthService {
             throw new BusinessException("An account with this email already exists.");
         }
         PasswordPolicy.checkPassword(request.password());
-        String passwordhash = passwordEncoder.encode(request.password());
-        User user = User.register(request.firstName(), request.lastName(), email, request.phone(), passwordhash);
+        String passwordHash = passwordEncoder.encode(request.password());
+        User user = User.register(request.firstName(), request.lastName(), email, request.phone(), passwordHash);
         User createdUser = userRepository.save(user);
 
         return AuthResponse.forAccount(tokenService.accountToken(createdUser), List.of());
