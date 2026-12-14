@@ -1,0 +1,137 @@
+package com.clinicq.appointment.identity.service;
+
+import com.clinicq.appointment.clinic.service.ClinicService;
+import com.clinicq.appointment.common.exception.BusinessException;
+import com.clinicq.appointment.common.exception.InvalidCredentialsException;
+import com.clinicq.appointment.identity.dto.AuthResponse;
+import com.clinicq.appointment.identity.dto.LoginRequest;
+import com.clinicq.appointment.identity.dto.MembershipSummary;
+import com.clinicq.appointment.identity.dto.RegisterRequest;
+import com.clinicq.appointment.identity.entity.ClinicMembership;
+import com.clinicq.appointment.identity.entity.User;
+import com.clinicq.appointment.identity.enums.Permission;
+import com.clinicq.appointment.identity.repository.ClinicMembershipRepository;
+import com.clinicq.appointment.identity.repository.ClinicRolePermissionRepository;
+import com.clinicq.appointment.identity.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+@Transactional(readOnly = true)
+public class AuthService {
+
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+    private static final String LOCKED_MESSAGE = "Too many failed attempts. Try again in 15 minutes.";
+    private final UserRepository userRepository;
+    private final ClinicMembershipRepository clinicMembershipRepository;
+    private final ClinicRolePermissionRepository clinicRolePermissionRepository;
+    private final ClinicService clinicService;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final Clock clock;
+    private final String dummyHash;   // BCrypt hash of a throwaway password, for equal timing
+
+
+    public AuthService(UserRepository userRepository,
+                       ClinicMembershipRepository clinicMembershipRepository,
+                       ClinicRolePermissionRepository clinicRolePermissionRepository,
+                       ClinicService clinicService,
+                       PasswordEncoder passwordEncoder,
+                       TokenService tokenService,
+                       Clock clock) {
+        this.userRepository = userRepository;
+        this.clinicMembershipRepository = clinicMembershipRepository;
+        this.clinicRolePermissionRepository = clinicRolePermissionRepository;
+        this.clinicService = clinicService;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("timing-equaliser-not-a-real-password");
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = User.normalizeEmail(request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new BusinessException("An account with this email already exists.");
+        }
+        PasswordPolicy.checkPassword(request.password());
+        String passwordhash = passwordEncoder.encode(request.password());
+        User user = User.register(request.firstName(), request.lastName(), email, request.phone(), passwordhash);
+        User createdUser = userRepository.save(user);
+
+        return AuthResponse.forAccount(tokenService.accountToken(createdUser), List.of());
+    }
+
+
+    @Transactional(noRollbackFor = InvalidCredentialsException.class)
+    public AuthResponse login(LoginRequest request) {
+        String email = User.normalizeEmail(request.email());
+        User user = userRepository.findByEmail(email).orElse(null);
+
+        // 1. Unknown email, or invited and no password yet: same answer, same time (~100 ms of BCrypt)
+        if (user == null || !user.canLogIn()) {
+            passwordEncoder.matches(request.password(), dummyHash);
+            throw new InvalidCredentialsException();
+        }
+
+        // 2. Locked: refuse even the right password, and don't count this attempt
+        Instant now = clock.instant();
+        if (user.isLocked(now)) {
+            throw new InvalidCredentialsException(LOCKED_MESSAGE);
+        }
+
+        // 3. Wrong password: count it (committed thanks to noRollbackFor), then refuse
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            user.recordFailedLogin(now, MAX_FAILED_LOGINS, LOCK_DURATION);
+            throw new InvalidCredentialsException();
+        }
+
+        // 4. Success: clear failures, then decide which token to give
+        user.recordSuccessfulLogin();
+
+        List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
+        List<MembershipSummary> summaries = toSummaries(memberships);
+
+        if (memberships.size() == 1) {
+            ClinicMembership only = memberships.get(0);
+            return AuthResponse.forClinic(tokenService.clinicToken(user, only, permissionsFor(only)), only, summaries);
+        }
+        return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
+
+
+    }
+
+    /** Admins always hold every permission (no stored rows); other roles use this clinic's settings. */
+    private Set<Permission> permissionsFor(ClinicMembership membership) {
+        if (membership.isAdmin()) {
+            return EnumSet.allOf(Permission.class);
+        }
+        return clinicRolePermissionRepository.findPermissions(membership.getClinicId(), membership.getRole());
+    }
+
+    /** One query for all clinic names (not one per membership: that would be N+1). */
+    private List<MembershipSummary> toSummaries(List<ClinicMembership> memberships) {
+        if (memberships.isEmpty()) {
+            return List.of();
+        }
+        List<Long> clinicIds = memberships.stream().map(ClinicMembership::getClinicId).toList();
+        Map<Long, String> names = clinicService.findNames(clinicIds);
+
+        return memberships.stream()
+                .map(m -> new MembershipSummary(m.getClinicId(), names.get(m.getClinicId()), m.getRole()))
+                .sorted(Comparator.comparing(MembershipSummary::clinicName))
+                .toList();
+    }
+}
