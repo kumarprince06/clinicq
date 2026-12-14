@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Base for all integration tests: the full app + real PostgreSQL (Testcontainers).
  * Every subclass shares ONE Spring context and ONE container (same config → cached context).
  */
-@SpringBootTest
+@SpringBootTest(properties = "clinicq.slots.generation-enabled=false")
 @Import(TestcontainersConfiguration.class)
 public abstract class BaseIntegrationTest {
 
