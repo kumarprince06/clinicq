@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Author | Prince Kumar Sharma |
-| Version | 0.4 |
-| Last updated | 2026-12-13 |
+| Version | 0.5 |
+| Last updated | 2026-12-14 |
 
 ## 1. Problem
 
@@ -18,6 +18,9 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | Doctor | Keep the queue moving; fewer idle gaps from no-shows |
 | Clinic admin | Manage doctors and weekly schedules, set the slot release time and booking window |
 | Receptionist | Check patients in, manage walk-ins and priority patients, add doctor leaves at short notice, fewer "how long?" questions |
+
+One account per person. Staff roles are held per clinic: a doctor can work at several clinics, with a different role at each, and picks the clinic to work in after logging in. Any account can book appointments as a patient.
+
 ## 3. Goals and non-goals
 
 **Goals**
@@ -27,10 +30,10 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - One deployment serves many clinics, with each clinic's data isolated.
 
 **Non-goals**
-- Video consultations, prescriptions, medical records, insurance
+- Video consultations, writing prescriptions, medical records, insurance (sharing prescriptions and reports with patients is a possible later phase; see the release plan)
 - Native mobile apps (API first; a web client comes later)
 - Real payment processing (a mock gateway stands in)
-- SMS and email notifications (WhatsApp is the only channel; see F5)
+- SMS and email appointment notifications (appointment updates are WhatsApp-only, see F5; account emails such as staff invitations are sent by email, see F7)
 - AI diagnosis, treatment or medication advice (AI only routes, answers clinic questions and helps book; see F6)
 
 ## 4. Headline features
@@ -71,6 +74,15 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - **Works without AI:** if the model is slow or unavailable, symptom routing falls back to keyword rules, the FAQ assistant shows the clinic's contact details, and booking through the normal API is unaffected.
 - **Zero cost:** models run locally with Ollama in development; demos may use a free hosted tier. Real patient data is never sent to free hosted tiers.
 
+### F7. Accounts and clinic access
+- **Clinic signup:** a clinic signs up with its details and its first admin's name, email and password. The clinic, the admin account and the clinic's default permissions are created together, and the admin is logged in.
+- **Staff:** a clinic admin adds doctors, receptionists and other admins by email, with a role. The admin never sets or sees anyone's password. A new person gets an email invitation with a link to set their own password; the link stays valid until the password is set or 72 hours pass, and opening it alone doesn't use it up. The admin can resend an invitation, which cancels the previous link. A person who already has a ClinicQ account (for example a doctor who works at another clinic) gets an email saying they were added to the clinic, and keeps their existing login.
+- **Working at several clinics:** one login. After logging in, staff with more than one clinic pick the clinic to work in, and see only that clinic's data until they switch. Staff with one clinic go straight in.
+- **Patients:** anyone can register and book; staff can also book as patients with the same account.
+- **Permissions:** each role grants a set of permissions (for example receptionists can add leaves but not change weekly schedules), and every action checks a permission, not a role. Each clinic starts with default permissions per role, and its admins can change which permissions doctors and receptionists have. Admins always have every permission, so a clinic can't lock itself out. Changes apply from the staff member's next login or clinic selection.
+- **Safety:** an account is locked for 15 minutes after 5 failed logins in a row; passwords need at least 8 characters and can't be a very common password; a clinic can't remove or demote its last admin; removing a staff member ends their membership at that clinic but keeps their account.
+- **Isolation:** staff of one clinic can never read or change another clinic's data, even with a valid login.
+
 ## 5. User stories
 
 | ID | Story | Priority |
@@ -99,6 +111,13 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | US-22 | As a clinic admin, I want to manage the clinic information the assistant uses so that its answers stay correct. | Should |
 | US-23 | As a patient, I want to book, check or cancel an appointment by chatting on WhatsApp in my own words. | Could |
 | US-24 | As a clinic, I want booking and the rest of ClinicQ to keep working when the AI is unavailable. | Must |
+| US-25 | As a clinic owner, I want to sign up my clinic with its first admin account so that I can start setting it up straight away. | Must |
+| US-26 | As a clinic admin, I want to add doctors and receptionists by email with a role so that they can log in and work at my clinic. | Must |
+| US-27 | As a doctor who works at several clinics, I want one login and to pick the clinic I'm working at so that I only see that clinic's patients and schedule. | Must |
+| US-28 | As a patient, I want to register and log in so that I can book and track my appointments. | Must |
+| US-29 | As a clinic, I want my staff and data kept separate from other clinics so that nobody outside my clinic can see or change them. | Must |
+| US-30 | As a new staff member, I want an email invitation to set my own password so that nobody else ever knows it. | Must |
+| US-31 | As a clinic admin, I want to choose what doctors and receptionists at my clinic are allowed to do so that roles fit how my clinic works. | Should |
 
 **Acceptance criteria (examples)**
 - US-02: given 500 patients request the same slot within one second, exactly one booking exists afterwards.
@@ -110,6 +129,12 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 - US-20: given "crushing chest pain and sweating", no slots are shown and the patient is told to seek emergency care, even if the AI model is switched off.
 - US-21: given a question the clinic information doesn't cover, the assistant says it doesn't know and shows the clinic's phone number.
 - US-24: given the AI model is stopped, symptom routing still returns a keyword-based suggestion and booking through the API succeeds.
+- US-25: after signup, the admin's token works for that clinic, and the clinic, the admin and the default permissions exist together; if any part fails, nothing is saved.
+- US-26: adding an email that already has an account creates a new clinic membership for that account, not a second account; adding the same person twice to one clinic is rejected.
+- US-27: a doctor with memberships at clinics 1 and 7 who picks clinic 7 gets 403 for any clinic 1 staff endpoint until they pick clinic 1.
+- US-29: a receptionist of clinic 1 calling a clinic 2 endpoint gets 403, even with a valid token.
+- US-30: the invitation link stays valid until the password is set or 72 hours pass; opening the link alone doesn't use it; once used it can't be used again; a resent invitation cancels the previous link; the admin's API response never contains a password or the link's token.
+- US-31: an admin who adds the schedule permission to receptionists lets them change weekly schedules after their next login; the admin role's permissions can't be changed; unknown permissions are rejected; one clinic's changes don't affect other clinics.
 
 ## 6. Non-functional requirements
 
@@ -119,7 +144,7 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | Performance | p95 under 300 ms for hold and booking at 500 concurrent users |
 | Real-time | Queue updates reach connected patients within 3 seconds |
 | Availability | Booking works when the payment service is down (pay at clinic) |
-| Security | BCrypt passwords, JWT auth, role checks, clinic isolation, rate limits |
+| Security | BCrypt passwords; short-lived JWTs (1 hour); staff tokens scoped to one clinic; permission checks per clinic; clinic isolation; login lockout after repeated failures; rate limits |
 | Privacy | No medical records; no personal data in logs or events |
 | Operability | Correlation IDs in logs, Prometheus metrics, health checks |
 | Notifications | WhatsApp utility templates via the Cloud API; sent only after the transaction commits (outbox); zero cost in development and demos |
@@ -144,3 +169,4 @@ Patients visiting clinics and hospital OPDs usually cannot see how long they wil
 | F | Metrics, load tests, Docker, CI, deployment |
 | G1 | AI symptom routing and clinic FAQ assistant (F6), built after A |
 | G2 | WhatsApp booking assistant (F6), built after B |
+| Later | Patient documents: clinics share prescriptions and reports with patients through secure, expiring links sent on WhatsApp and email, with consent, access control and retention rules |
