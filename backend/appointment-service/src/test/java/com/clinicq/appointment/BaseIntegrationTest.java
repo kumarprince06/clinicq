@@ -39,7 +39,7 @@ public abstract class BaseIntegrationTest {
 
         // Each test starts with empty tables and ids from 1; flyway_schema_history is kept
         jdbcTemplate.execute(
-                "TRUNCATE TABLE leaves, schedules, doctors, users, clinics RESTART IDENTITY CASCADE");
+                "TRUNCATE TABLE slots, leaves, schedules, doctors, users, clinics RESTART IDENTITY CASCADE");
     }
 
     // ---------- helpers: create data through the real API, return the new id ----------
