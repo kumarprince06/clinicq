@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -69,5 +70,10 @@ public class LeaveService {
         }
 
         leaveRepository.delete(leave);
+    }
+
+    /** A doctor's leaves that touch [from, to], for slot generation. */
+    public List<Leave> findOverlapping(Long doctorId, LocalDate from, LocalDate to) {
+        return leaveRepository.findByDoctorIdAndFromDateLessThanEqualAndToDateGreaterThanEqual(doctorId, to, from);
     }
 }

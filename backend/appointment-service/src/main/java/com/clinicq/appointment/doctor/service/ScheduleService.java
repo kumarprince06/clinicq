@@ -56,6 +56,11 @@ public class ScheduleService {
         return ScheduleResponse.of(doctorId, saved);
     }
 
+    /** A doctor's weekly blocks, for slot generation. */
+    public List<Schedule> findBlocks(Long doctorId) {
+        return scheduleRepository.findByDoctorId(doctorId);
+    }
+
     private void validate(List<Schedule> blocks) {
         // Rule 1: every block must divide evenly into slots
         for (Schedule b : blocks) {
