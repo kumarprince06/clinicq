@@ -14,7 +14,7 @@ import java.time.Duration;
 @Validated
 @ConfigurationProperties(prefix = "clinicq.jwt")
 public record JwtProperties(
-        @NotBlank @Size(min = 32, message = "must be at least 32 characters (256 bits for HS256")
+        @NotBlank @Size(min = 32, message = "must be at least 32 characters (256 bits for HS256)")
         String secret,
 
         @NotNull Duration ttl

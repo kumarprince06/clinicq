@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TokenServiceTest {
 
     private static final JwtProperties PROPERTIES =
-            new JwtProperties("FfMWnJaSRvD6ezGSNUUHD4+0Y5L4el983vhx8fYHgXy4al0Renr9V/JGbdahIN3A", Duration.ofHours(1));
+//            new JwtProperties("FfMWnJaSRvD6ezGSNUUHD4+0Y5L4el983vhx8fYHgXy4al0Renr9V/JGbdahIN3A", Duration.ofHours(1));
+                new JwtProperties("test-secret-for-integration-tests-only-0123456789", Duration.ofHours(1));
+
 
     private final JwtConfig config = new JwtConfig();
     private final SecretKey key = config.jwtSecretKey(PROPERTIES);
