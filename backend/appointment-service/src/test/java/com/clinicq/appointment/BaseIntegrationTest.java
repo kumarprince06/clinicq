@@ -44,11 +44,33 @@ public abstract class BaseIntegrationTest {
 
     // ---------- helpers: create data through the real API, return the new id ----------
 
+    private int signupCounter = 0;
+
+    /** Signs up a clinic in Bengaluru with the given name and timezone; returns the clinic id. */
     protected long createClinic(String name, String timezone) throws Exception {
-        String body = """
+        return signupClinic("""
                 {"name":"%s","area":"Indiranagar","city":"Bengaluru","timezone":"%s"}
-                """.formatted(name, timezone);
-        return postAndReturnId(API + "/clinics", body);
+                """.formatted(name, timezone));
+    }
+
+    /** Signs up a clinic from the given "clinic" JSON object, with a fresh admin; returns the clinic id. */
+    protected long signupClinic(String clinicJson) throws Exception {
+        String response = mockMvc.perform(post(API + "/clinics")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(signupBody(clinicJson)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(response, "$.data.clinic.id")).longValue();
+    }
+
+    /** A full signup body: the given clinic object plus a valid admin with a unique email and phone. */
+    protected String signupBody(String clinicJson) {
+        signupCounter++;
+        return """
+                {"clinic": %s,
+                 "admin": {"firstName":"Admin","lastName":"Test","email":"admin%d@clinicq.test",
+                           "phone":"+91980000%04d","password":"clinic-pass-2026"}}
+                """.formatted(clinicJson, signupCounter, signupCounter);
     }
 
     protected long createDoctor(long clinicId, String lastName, String specialty) throws Exception {

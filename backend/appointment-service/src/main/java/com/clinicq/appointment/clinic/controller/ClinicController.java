@@ -1,7 +1,6 @@
 package com.clinicq.appointment.clinic.controller;
 
 import com.clinicq.appointment.clinic.dto.ClinicResponse;
-import com.clinicq.appointment.clinic.dto.CreateClinicRequest;
 import com.clinicq.appointment.clinic.dto.UpdateBookingPolicyRequest;
 import com.clinicq.appointment.clinic.dto.UpdateClinicRequest;
 import com.clinicq.appointment.clinic.service.ClinicService;
@@ -13,32 +12,22 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Clinics", description = "Create, find and update clinics and their booking policy")
+@Tag(name = "Clinics", description = "Sign up, find and update clinics and their booking policy")
 @RestController
 @RequestMapping("/clinics")
 @RequiredArgsConstructor
 public class ClinicController {
 
     private final ClinicService clinicService;
-
-    @Operation(summary = "Create a clinic", description = "Booking policy fields are optional; unsent ones keep the defaults (UTC, 08:00, 7 days).")
-    @PostMapping
-    public ResponseEntity<ApiResponse<ClinicResponse>> create(@Valid @RequestBody CreateClinicRequest request) {
-        ClinicResponse created = clinicService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(created, "Clinic created"));
-    }
 
     @Operation(summary = "Get a clinic by id")
     @GetMapping("/{id}")

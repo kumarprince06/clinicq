@@ -65,16 +65,20 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        User user = createAccount(request);
+        return AuthResponse.forAccount(tokenService.accountToken(user), List.of());
+    }
+
+    /** Creates a person who can log in. Shared by self-registration and clinic signup, so the rules stay in one place. */
+    @Transactional
+    public User createAccount(RegisterRequest request) {
         String email = User.normalizeEmail(request.email());
         if (userRepository.existsByEmail(email)) {
             throw new BusinessException("An account with this email already exists.");
         }
         PasswordPolicy.checkPassword(request.password());
         String passwordHash = passwordEncoder.encode(request.password());
-        User user = User.register(request.firstName(), request.lastName(), email, request.phone(), passwordHash);
-        User createdUser = userRepository.save(user);
-
-        return AuthResponse.forAccount(tokenService.accountToken(createdUser), List.of());
+        return userRepository.save(User.register(request.firstName(), request.lastName(), email, request.phone(), passwordHash));
     }
 
 
