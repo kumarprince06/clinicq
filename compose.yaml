@@ -1,5 +1,5 @@
 # Local infrastructure for ClinicQ. Start with: docker compose up -d
-# Redis, Kafka and Mailpit are added in later sessions, when the code needs them.
+# Redis and Kafka are added in later sessions, when the code needs them.
 services:
   postgres:
     image: postgres:16

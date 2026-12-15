@@ -196,6 +196,7 @@ class AuthApiTest extends BaseIntegrationTest {
     void login_withOneClinic_returnsClinicToken_withThatClinicsPermissions() throws Exception {
         register("rahul@gmail.com", PASSWORD);
         long clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
+        jdbcTemplate.update("delete from clinic_role_permissions where clinic_id = ?", clinicId);
         addMembership(1, clinicId, "DOCTOR");
         grant(clinicId, "DOCTOR", "SCHEDULE_READ");
         grant(clinicId, "DOCTOR", "DOCTOR_READ");

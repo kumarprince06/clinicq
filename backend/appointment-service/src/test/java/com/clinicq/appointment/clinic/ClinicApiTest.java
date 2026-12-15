@@ -1,11 +1,13 @@
 package com.clinicq.appointment.clinic;
 
 import com.clinicq.appointment.BaseIntegrationTest;
+import com.clinicq.appointment.identity.enums.DefaultPermissions;
+import com.clinicq.appointment.identity.enums.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,93 +17,135 @@ public class ClinicApiTest extends BaseIntegrationTest {
 
     private static final String CLINICS = API + "/clinics";
 
-    // ====================================== Create =======================================
+    // ====================================== Signup (POST /clinics) =======================================
 
     @Test
-    void createClinic_returns201WithDefaults() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru"}
-                                """))
+    void signup_returns201_withClinicDefaults_andTheAdminLoggedIn() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru"}
+                        """)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success", is(true)))
-                .andExpect(jsonPath("$.data.id", is(1)))
-                .andExpect(jsonPath("$.data.name", is("Sharma Clinic")))
-                .andExpect(jsonPath("$.data.timezone", is("UTC")))
-                .andExpect(jsonPath("$.data.releaseTime", is("08:00:00")))
-                .andExpect(jsonPath("$.data.bookingWindowDays", is(7)));
+                .andExpect(jsonPath("$.data.clinic.id", is(1)))
+                .andExpect(jsonPath("$.data.clinic.name", is("Sharma Clinic")))
+                .andExpect(jsonPath("$.data.clinic.timezone", is("UTC")))
+                .andExpect(jsonPath("$.data.clinic.releaseTime", is("08:00:00")))
+                .andExpect(jsonPath("$.data.clinic.bookingWindowDays", is(7)))
+                .andExpect(jsonPath("$.data.auth.accessToken", notNullValue()))
+                .andExpect(jsonPath("$.data.auth.clinicId", is(1)))
+                .andExpect(jsonPath("$.data.auth.role", is("CLINIC_ADMIN")))
+                .andExpect(jsonPath("$.data.auth.memberships", hasSize(1)))
+                .andExpect(jsonPath("$.data.auth.memberships[0].clinicName", is("Sharma Clinic")));
     }
 
     @Test
-    void createClinic_withPartialPolicy_keepsOtherDefaults() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru",
-                                 "timezone":"Asia/Kolkata"}
-                                """))
+    void signup_savesTheAdminMembership_andDefaultPermissionsForDoctorAndReceptionist() throws Exception {
+        long clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
+
+        assertThat(count("select count(*) from users")).isEqualTo(1);
+        assertThat(count("select count(*) from clinic_memberships where clinic_id = " + clinicId
+                + " and role = 'CLINIC_ADMIN'")).isEqualTo(1);
+        assertThat(count("select count(*) from clinic_role_permissions where clinic_id = " + clinicId
+                + " and role = 'DOCTOR'")).isEqualTo(DefaultPermissions.forRole(Role.DOCTOR).size());
+        assertThat(count("select count(*) from clinic_role_permissions where clinic_id = " + clinicId
+                + " and role = 'RECEPTIONIST'")).isEqualTo(DefaultPermissions.forRole(Role.RECEPTIONIST).size());
+        assertThat(count("select count(*) from clinic_role_permissions where role = 'CLINIC_ADMIN'")).isZero();
+    }
+
+    @Test
+    void signup_withPartialPolicy_keepsOtherDefaults() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru","timezone":"Asia/Kolkata"}
+                        """)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.timezone", is("Asia/Kolkata")))
-                .andExpect(jsonPath("$.data.releaseTime", is("08:00:00")))
-                .andExpect(jsonPath("$.data.bookingWindowDays", is(7)));
+                .andExpect(jsonPath("$.data.clinic.timezone", is("Asia/Kolkata")))
+                .andExpect(jsonPath("$.data.clinic.releaseTime", is("08:00:00")))
+                .andExpect(jsonPath("$.data.clinic.bookingWindowDays", is(7)));
     }
 
     @Test
-    void createClinic_withoutName_returns400() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"area":"Indiranagar","city":"Bengaluru"}
-                                """))
+    void signup_withoutClinicName_returns400_withTheNestedFieldPath() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"area":"Indiranagar","city":"Bengaluru"}
+                        """)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success", is(false)))
                 .andExpect(jsonPath("$.errors", hasSize(1)))
-                .andExpect(jsonPath("$.errors[0].field", is("name")));
+                .andExpect(jsonPath("$.errors[0].field", is("clinic.name")));
     }
 
     @Test
-    void createClinic_withNameTooLong_returns400() throws Exception {
-        String longName = "a".repeat(121);   // max is 120
-
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"%s","area":"Indiranagar","city":"Bengaluru"}
-                                """.formatted(longName)))
+    void signup_withNameTooLong_returns400() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"name":"%s","area":"Indiranagar","city":"Bengaluru"}
+                        """.formatted("a".repeat(121)))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field", is("name")));
+                .andExpect(jsonPath("$.errors[0].field", is("clinic.name")));
     }
 
     @Test
-    void createClinic_withInvalidTimezone_returns422() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru",
-                                 "timezone":"Asia/Kolkatta"}
-                                """))
+    void signup_withBookingWindowOutOfRange_returns400() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru","bookingWindowDays":61}
+                        """)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field", is("clinic.bookingWindowDays")));
+    }
+
+    @Test
+    void signup_withoutAdmin_returns400() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clinic": {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru"}}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field", is("admin")));
+    }
+
+    @Test
+    void signup_withShortAdminPassword_returns400() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clinic": {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru"},
+                         "admin":  {"firstName":"Priya","lastName":"Sharma","email":"priya@gmail.com",
+                                    "phone":"+919876543210","password":"short1"}}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field", is("admin.password")));
+    }
+
+    @Test
+    void signup_withInvalidTimezone_returns422_andSavesNothing() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content(signupBody("""
+                        {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru","timezone":"Asia/Kolkatta"}
+                        """)))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", is("Invalid timezone: Asia/Kolkatta")));
+
+        // The admin was inserted BEFORE the clinic failed: the rollback must have removed them too
+        assertThat(count("select count(*) from users")).isZero();
+        assertThat(count("select count(*) from clinics")).isZero();
     }
 
     @Test
-    void createClinic_withBookingWindowOutOfRange_returns400() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru",
-                                 "bookingWindowDays":61}
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field", is("bookingWindowDays")));
+    void signup_withAnAdminEmailThatAlreadyHasAnAccount_returns422_andCreatesNoClinic() throws Exception {
+        mockMvc.perform(post(API + "/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"firstName":"Priya","lastName":"Sharma","email":"priya@gmail.com",
+                         "phone":"+919876543210","password":"clinic-pass-2026"}
+                        """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clinic": {"name":"Sharma Clinic","area":"Indiranagar","city":"Bengaluru"},
+                         "admin":  {"firstName":"Priya","lastName":"Sharma","email":"PRIYA@gmail.com",
+                                    "phone":"+919876543210","password":"clinic-pass-2026"}}
+                        """))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message", is("An account with this email already exists.")));
+
+        assertThat(count("select count(*) from clinics")).isZero();
     }
 
     @Test
-    void createClinic_withMalformedJson_returns400() throws Exception {
-        mockMvc.perform(post(CLINICS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":"))
+    void signup_withMalformedJson_returns400() throws Exception {
+        mockMvc.perform(post(CLINICS).contentType(MediaType.APPLICATION_JSON).content("{\"clinic\":"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", is("Malformed request body")));
     }
@@ -315,9 +359,13 @@ public class ClinicApiTest extends BaseIntegrationTest {
     // ===================================== helpers ====================================
 
     private long createClinic(String name, String area, String city) throws Exception {
-        return postAndReturnId(CLINICS, """
+        return signupClinic("""
                 {"name":"%s","area":"%s","city":"%s"}
                 """.formatted(name, area, city));
+    }
+
+    private int count(String sql) {
+        return jdbcTemplate.queryForObject(sql, Integer.class);
     }
 
 
