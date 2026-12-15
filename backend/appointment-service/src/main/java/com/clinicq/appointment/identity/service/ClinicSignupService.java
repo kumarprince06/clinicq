@@ -24,7 +24,6 @@ import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class ClinicSignupService {
 
     private final ClinicService clinicService;

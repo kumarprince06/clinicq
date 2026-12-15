@@ -87,4 +87,4 @@ appointment-service calls payment-service with a timeout, retries and a circuit 
 
 ## 7. Deployment (planned)
 
-Docker image per service; one `docker compose up` starts services, PostgreSQL, Redis, Kafka, Mailpit, Prometheus and Grafana; hosted on one VM; GitHub Actions runs build and tests on every push.
+Docker image per service; one `docker compose up` starts services, PostgreSQL, Redis, Kafka, Prometheus and Grafana; hosted on one VM; GitHub Actions runs build and tests on every push.
