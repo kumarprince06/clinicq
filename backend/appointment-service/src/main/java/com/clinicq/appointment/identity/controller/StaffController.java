@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-@Tag(name = "Staffs", description = "List clinic staff, change their roles and remove them")
+@Tag(name = "Staff", description = "List clinic staff, change their roles and remove them")
 @RestController
 @RequestMapping("/clinics/{clinicId}/staff")
 @RequiredArgsConstructor
@@ -41,7 +41,7 @@ public class StaffController {
 
     @Operation(summary = "Remove a staff member from the clinic", description = "Ends their membership; their account stays. The clinic's last admin can't be removed (422).")
     @DeleteMapping("/{userId}")
-    public ResponseEntity<ApiResponse<StaffResponse>> remove(@PathVariable Long clinicId, @PathVariable Long userId) {
+    public ResponseEntity<Void> remove(@PathVariable Long clinicId, @PathVariable Long userId) {
         staffService.remove(clinicId, userId);
         return ResponseEntity.noContent().build();
 

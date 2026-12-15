@@ -2,6 +2,22 @@
 
 One entry per session. Newest first.
 
+## Session 8 · 2026-12-16
+
+**API**
+- Clinic signup: public `POST /clinics` creates the clinic, its first admin, the admin's membership and default
+  DOCTOR/RECEPTIONIST permissions in one transaction, and logs the admin in to the new clinic (PR #26)
+- Staff: list a clinic's staff (`ACTIVE` or `INVITED`), change a member's role, remove a member (the account stays);
+  a clinic can never lose its last admin (PR #27)
+
+**Security and data**
+- The last-admin check locks the admin rows (`SELECT … FOR UPDATE`), so two concurrent demotions can't leave a clinic with no admin
+- Staff list loads members and their accounts in one query (`join fetch`, no N+1)
+
+**Docs**
+- Account emails will go through an `EmailSender` interface: a logging sender in development and tests, Brevo's HTTP API in production; no SMTP or Mailpit (ADR-012)
+- `PUT /clinics/{clinicId}/staff/{userId}/role` added to api.md
+
 ## Session 7 · 2026-12-15
 
 **API**
