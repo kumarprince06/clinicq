@@ -46,6 +46,7 @@
 | POST | /clinics/{clinicId}/staff | Admin | Add a doctor, receptionist or admin by email | A |
 | GET | /clinics/{clinicId}/staff | Admin | List the clinic's staff | A |
 | DELETE | /clinics/{clinicId}/staff/{userId} | Admin | Remove a staff member from the clinic (the account stays) | A |
+| PUT | /clinics/{clinicId}/staff/{userId}/role | Admin | Change a staff member's role (the last admin can't be demoted) | A |
 | POST | /clinics/{clinicId}/staff/{userId}/resend-invite | Admin | Send a new invitation link (the previous one stops working) | A |
 | GET | /clinics/{clinicId}/role-permissions | Admin | Permissions of each role at this clinic | A |
 | PUT | /clinics/{clinicId}/role-permissions/{role} | Admin | Replace the permissions of DOCTOR or RECEPTIONIST | A |
