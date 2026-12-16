@@ -1,5 +1,7 @@
 package com.clinicq.appointment.doctor.controller;
 
+import com.clinicq.appointment.common.security.Permission;
+import com.clinicq.appointment.common.security.RequiresPermission;
 import com.clinicq.appointment.common.web.ApiResponse;
 import com.clinicq.appointment.doctor.dto.ScheduleResponse;
 import com.clinicq.appointment.doctor.dto.UpdateScheduleRequest;
@@ -26,6 +28,7 @@ public class ScheduleController {
 
     @Operation(summary = "Get a doctor's weekly schedule",
             description = "Blocks sorted Monday to Sunday, then by start time. Times use HH:mm.")
+    @RequiresPermission(Permission.SCHEDULE_READ)
     @GetMapping
     public ResponseEntity<ApiResponse<ScheduleResponse>> get(
             @PathVariable Long clinicId,
@@ -38,6 +41,7 @@ public class ScheduleController {
             description = "Sends the whole week; an empty list clears it. Blocks on the same day can't overlap "
                     + "(touching is allowed), and each block must divide into whole slots of slotMinutes (5-120). "
                     + "Rule violations return 422 and leave the old week unchanged. At most 50 blocks.")
+    @RequiresPermission(Permission.SCHEDULE_UPDATE)
     @PutMapping
     public ResponseEntity<ApiResponse<ScheduleResponse>> replace(
             @PathVariable Long clinicId,

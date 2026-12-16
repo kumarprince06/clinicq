@@ -4,6 +4,8 @@ import com.clinicq.appointment.clinic.dto.ClinicResponse;
 import com.clinicq.appointment.clinic.dto.UpdateBookingPolicyRequest;
 import com.clinicq.appointment.clinic.dto.UpdateClinicRequest;
 import com.clinicq.appointment.clinic.service.ClinicService;
+import com.clinicq.appointment.common.security.Permission;
+import com.clinicq.appointment.common.security.RequiresPermission;
 import com.clinicq.appointment.common.web.ApiResponse;
 import com.clinicq.appointment.common.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,24 +48,26 @@ public class ClinicController {
     }
 
     @Operation(summary = "Update a clinic's name, area and city")
-    @PutMapping("/{id}")
+    @RequiresPermission(Permission.CLINIC_SETTINGS_UPDATE)
+    @PutMapping("/{clinicId}")
     public ResponseEntity<ApiResponse<ClinicResponse>> updateDetails(
-            @PathVariable Long id,
+            @PathVariable Long clinicId,
             @Valid @RequestBody UpdateClinicRequest request) {
 
-        ClinicResponse updated = clinicService.updateDetails(id, request);
+        ClinicResponse updated = clinicService.updateDetails(clinicId, request);
         return ResponseEntity.ok(ApiResponse.ok(updated, "Clinic updated"));
     }
 
     @Operation(summary = "Replace a clinic's booking policy",
             description = "Timezone (IANA id, e.g. Asia/Kolkata), daily slot release time and booking window "
                     + "in days (1-60). All three are required. An unknown timezone returns 422.")
-    @PutMapping("/{id}/booking-policy")
+    @RequiresPermission(Permission.CLINIC_SETTINGS_UPDATE)
+    @PutMapping("/{clinicId}/booking-policy")
     public ResponseEntity<ApiResponse<ClinicResponse>> updateBookingPolicy(
-            @PathVariable Long id,
+            @PathVariable Long clinicId,
             @Valid @RequestBody UpdateBookingPolicyRequest request) {
 
-        ClinicResponse updated = clinicService.updateBookingPolicy(id, request);
+        ClinicResponse updated = clinicService.updateBookingPolicy(clinicId, request);
         return ResponseEntity.ok(ApiResponse.ok(updated, "Booking policy updated"));
     }
 }

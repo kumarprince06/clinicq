@@ -1,5 +1,7 @@
 package com.clinicq.appointment.doctor.controller;
 
+import com.clinicq.appointment.common.security.Permission;
+import com.clinicq.appointment.common.security.RequiresPermission;
 import com.clinicq.appointment.common.web.ApiResponse;
 import com.clinicq.appointment.doctor.dto.CreateLeaveRequest;
 import com.clinicq.appointment.doctor.dto.LeaveListResponse;
@@ -30,6 +32,7 @@ public class LeaveController {
     @Operation(summary = "Add a leave",
             description = "Dates are inclusive. The leave can't end before today in the clinic's timezone "
                     + "and can't overlap another leave of the same doctor (both 422). Reason is optional, max 200.")
+    @RequiresPermission(Permission.LEAVE_CREATE)
     @PostMapping
     public ResponseEntity<ApiResponse<LeaveResponse>> create(
             @PathVariable Long clinicId,
@@ -45,6 +48,7 @@ public class LeaveController {
     // Upcoming = not ended yet (future + ongoing), soonest first
     @Operation(summary = "List upcoming leaves",
             description = "Leaves that haven't ended yet (future and ongoing), soonest first.")
+    @RequiresPermission(Permission.LEAVE_READ)
     @GetMapping
     public ResponseEntity<ApiResponse<LeaveListResponse>> listUpcoming(
             @PathVariable Long clinicId,
@@ -56,6 +60,7 @@ public class LeaveController {
     @Operation(summary = "Cancel a leave",
             description = "Returns 204 with no body. Ongoing leaves can be cancelled; ended ones can't (422). "
                     + "Another doctor's leave id returns 404.")
+    @RequiresPermission(Permission.LEAVE_CANCEL)
     @DeleteMapping("/{leaveId}")
     public ResponseEntity<Void> cancel(
             @PathVariable Long clinicId,

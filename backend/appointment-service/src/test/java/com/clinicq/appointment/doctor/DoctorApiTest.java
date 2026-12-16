@@ -308,4 +308,11 @@ public class DoctorApiTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.active", is(false)));
     }
+
+    @Test
+    void debug_whyIsTheTokenRejected() throws Exception {
+        String header = mockMvc.perform(get(API + "/clinics/{id}/doctors", clinicId))
+                .andReturn().getResponse().getHeader("WWW-Authenticate");
+        System.out.println(">>> WWW-Authenticate: " + header);
+    }
 }

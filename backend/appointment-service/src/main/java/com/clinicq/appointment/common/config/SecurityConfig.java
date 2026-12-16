@@ -3,10 +3,13 @@ package com.clinicq.appointment.common.config;
 import com.clinicq.appointment.common.security.JwtClaims;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -15,20 +18,45 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final String API = WebConfig.API_PREFIX;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable) // tokens go in a header, not cookies, so CSRF can't happen
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        // These need a valid token. The full path includes the /api/v1 prefix from WebConfig.
-                        .requestMatchers("/api/v1/auth/select-clinic", "/api/v1/auth/me").authenticated()
-                        // TEMPORARY: everything else stays open until session 5 adds permission checks
-                        .anyRequest().permitAll())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+        http.csrf(AbstractHttpConfigurer::disable) // tokens go in a header, not cookies, so CSRF can't happen
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(auth -> auth
+                        // Public: No API exists
+                        .requestMatchers(HttpMethod.POST,
+                                API + "/auth/register",
+                                API + "/auth/login",
+                                API + "/auth/accept-invite",
+                                API + "/clinics").permitAll()
+                        // Public reads for patients (inactive doctors are checked in the controller)
+                        .requestMatchers(HttpMethod.GET,
+                                API + "/clinics",
+                                API + "/clinics/*",
+                                API + "/clinics/*/doctors",
+                                API + "/clinics/*/doctors/*",
+                                API + "/clinics/*/doctors/*/slots").permitAll()
+                        // API docs, health, and Spring's error page (else every error would turn into 401)
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/actuator/health",
+                                "/actuator/info",
+                                "/error").permitAll()
+                        // Everything else needs a valid token; permissions are checked on each method
+                        .anyRequest().authenticated()).oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
+    }
+
+    /** Lets @RequiresPermission fill '{value}' in its @PreAuthorize expression. */
+    @Bean
+    static AnnotationTemplateExpressionDefaults annotationTemplateExpressionDefaults() {
+        return new AnnotationTemplateExpressionDefaults();
     }
 
     /**
