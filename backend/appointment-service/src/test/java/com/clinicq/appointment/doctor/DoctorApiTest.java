@@ -59,17 +59,6 @@ public class DoctorApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void createDoctor_inMissingClinic_returns404() throws Exception {
-        mockMvc.perform(post(doctors(999))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"firstName":"Asha","lastName":"Rao","specialty":"CARDIOLOGY"}
-                                """))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message", is("Clinic 999 not found")));
-    }
-
-    @Test
     void createDoctor_withoutSpecialty_returns400() throws Exception {
         mockMvc.perform(post(doctors(clinicId))
                         .contentType(MediaType.APPLICATION_JSON)

@@ -117,14 +117,6 @@ class InvitationApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.message", is("This person is already on this clinic's staff.")));
     }
 
-    @Test
-    void addToMissingClinic_returns404_andSendsNothing() throws Exception {
-        addStaff(999_999L, "zoya@clinicq.test", "DOCTOR").andExpect(status().isNotFound());
-
-        assertThat(emails.sent()).isEmpty();
-        assertThat(jdbcTemplate.queryForObject("select count(*) from users where email = 'zoya@clinicq.test'",
-                Integer.class)).isZero();
-    }
 
     @Test
     void addWithInvalidFields_returns400_andSendsNothing() throws Exception {

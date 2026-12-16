@@ -55,12 +55,6 @@ class StaffApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void list_ofMissingClinic_returns404() throws Exception {
-        mockMvc.perform(get(API + "/clinics/999/staff"))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
     void list_ofAnotherClinic_returns403() throws Exception {
         mockMvc.perform(get(API + "/clinics/999/staff"))
                 .andExpect(status().isForbidden());

@@ -362,7 +362,7 @@ public class ClinicApiTest extends BaseIntegrationTest {
         mockMvc.perform(put(CLINICS + "/999/booking-policy")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"timezone":"Asia/Kolkata","slotReleaseTime":"08:00","bookingWindowDays":7}
+                                {"timezone":"Asia/Kolkata","releaseTime":"08:00","bookingWindowDays":7}
                                 """))
                 .andExpect(status().isForbidden());
     }
