@@ -1,4 +1,4 @@
-package com.clinicq.appointment.identity.enums;
+package com.clinicq.appointment.common.security;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

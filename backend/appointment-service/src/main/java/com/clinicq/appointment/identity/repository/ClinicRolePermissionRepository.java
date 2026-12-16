@@ -1,8 +1,8 @@
 package com.clinicq.appointment.identity.repository;
 
+import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.entity.ClinicRolePermission;
 import com.clinicq.appointment.identity.entity.ClinicRolePermissionId;
-import com.clinicq.appointment.identity.enums.Permission;
 import com.clinicq.appointment.identity.enums.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

@@ -2,9 +2,9 @@ package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.common.config.JwtProperties;
 import com.clinicq.appointment.common.security.JwtClaims;
+import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.User;
-import com.clinicq.appointment.identity.enums.Permission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;

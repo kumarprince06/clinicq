@@ -1,7 +1,7 @@
 package com.clinicq.appointment.identity;
 
 import com.clinicq.appointment.BaseIntegrationTest;
-import com.clinicq.appointment.identity.enums.Permission;
+import com.clinicq.appointment.common.security.Permission;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

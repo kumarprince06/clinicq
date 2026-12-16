@@ -1,6 +1,6 @@
 package com.clinicq.appointment.identity.entity;
 
-import com.clinicq.appointment.identity.enums.Permission;
+import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.enums.Role;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
