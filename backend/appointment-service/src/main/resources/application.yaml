@@ -28,5 +28,9 @@ clinicq:
     ttl: 1h                          # token lifetime (Spring parses "1h" into a Duration)
   email:
     provider: ${EMAIL_PROVIDER:log}              # log (dev, tests) | brevo (deployment, added later)
+    brevo:
+      api-key: ${BREVO_API_KEY:}
+      sender-email: ${BREVO_SENDER_EMAIL:}
+      sender-name: ${BREVO_SENDER_NAME:ClinicQ}
   app:
     base-url: ${APP_BASE_URL:http://localhost:5173}
