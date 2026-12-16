@@ -15,6 +15,18 @@ spring:
           time_zone: UTC       # Hibernate reads and writes timestamps in UTC, whatever the server's zone
   flyway:
     enabled: true
+  mail:
+    host: ${SMTP_HOST:smtp-relay.brevo.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true       # 587 starts plain, then upgrades to TLS
+      mail.smtp.starttls.required: true     # never send the password unencrypted
+      mail.smtp.connectiontimeout: 5000     # ms: never hang a request thread
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 management:
   endpoints:
@@ -26,3 +38,10 @@ clinicq:
   jwt:
     secret: ${CLINICQ_JWT_SECRET}   # from the environment; never committed
     ttl: 1h                          # token lifetime (Spring parses "1h" into a Duration)
+  email:
+    provider: ${EMAIL_PROVIDER:log}              # log (dev, tests) | smtp (real email)
+    from-address: ${MAIL_FROM:}                  # a verified sender in Brevo
+    from-name: ${MAIL_FROM_NAME:ClinicQ}
+
+  app:
+    base-url: ${APP_BASE_URL:http://localhost:5173}

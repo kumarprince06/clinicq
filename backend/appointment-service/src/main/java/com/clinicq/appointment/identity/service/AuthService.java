@@ -108,6 +108,23 @@ public class AuthService {
         // 4. Success: clear failures, then decide which token to give
         user.recordSuccessfulLogin();
 
+//        List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
+//        List<MembershipSummary> summaries = toSummaries(memberships);
+//
+//        if (memberships.size() == 1) {
+//            ClinicMembership only = memberships.get(0);
+//            return AuthResponse.forClinic(tokenService.clinicToken(user, only, permissionsFor(only)), only, summaries);
+//        }
+//        return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
+
+        return issueTokens(user);
+    }
+
+    /**
+     * The tokens for someone who just proved who they are (login or accepted invitation):
+     * a clinic token if they work at exactly one clinic, otherwise an account token and their clinics.
+     */
+    public AuthResponse issueTokens(User user) {
         List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
         List<MembershipSummary> summaries = toSummaries(memberships);
 
@@ -116,8 +133,6 @@ public class AuthService {
             return AuthResponse.forClinic(tokenService.clinicToken(user, only, permissionsFor(only)), only, summaries);
         }
         return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
-
-
     }
 
     /** Switch the session to one clinic: a new token scoped to it. Works with an account or a clinic token. */

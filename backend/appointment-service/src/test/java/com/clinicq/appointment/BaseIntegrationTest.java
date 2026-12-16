@@ -1,5 +1,6 @@
 package com.clinicq.appointment;
 
+import com.clinicq.appointment.common.email.TestEmailConfig;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Every subclass shares ONE Spring context and ONE container (same config → cached context).
  */
 @SpringBootTest(properties = "clinicq.slots.generation-enabled=false")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestEmailConfig.class})
 public abstract class BaseIntegrationTest {
 
     protected static final String API = "/api/v1";

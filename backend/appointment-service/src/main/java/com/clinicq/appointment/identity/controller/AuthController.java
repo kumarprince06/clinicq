@@ -1,6 +1,7 @@
 package com.clinicq.appointment.identity.controller;
 
 import com.clinicq.appointment.common.web.ApiResponse;
+import com.clinicq.appointment.identity.dto.AcceptInviteRequest;
 import com.clinicq.appointment.identity.dto.AuthResponse;
 import com.clinicq.appointment.identity.dto.LoginRequest;
 import com.clinicq.appointment.identity.dto.MeResponse;
@@ -8,6 +9,7 @@ import com.clinicq.appointment.identity.dto.RegisterRequest;
 import com.clinicq.appointment.identity.dto.SelectClinicRequest;
 import com.clinicq.appointment.identity.enums.Role;
 import com.clinicq.appointment.identity.service.AuthService;
+import com.clinicq.appointment.identity.service.InvitationService;
 import com.clinicq.appointment.identity.service.TokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    final InvitationService invitationService;
 
     @Operation(summary = "Create an account", description = "Logs the new user in straight away (account token, no clinics yet).")
     @PostMapping("/register")
@@ -61,6 +64,14 @@ public class AuthController {
         Role role = jwt.hasClaim(TokenService.CLAIM_ROLE)
                 ? Role.valueOf(jwt.getClaimAsString(TokenService.CLAIM_ROLE)) : null;
         return ResponseEntity.ok(ApiResponse.ok(authService.me(userId(jwt), clinicId, role)));
+    }
+
+    @Operation(summary = "Accept an invitation",
+            description = "Sets the password from the invitation link's token and logs the person in. "
+                    + "Invalid, expired or already-used links return 422.")
+    @PostMapping("/accept-invite")
+    public ResponseEntity<ApiResponse<AuthResponse>> acceptInvite(@Valid @RequestBody AcceptInviteRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(invitationService.acceptInvitation(request), "Invitation accepted"));
     }
 
     /** "sub" holds the user id (see TokenService.baseClaims). */
