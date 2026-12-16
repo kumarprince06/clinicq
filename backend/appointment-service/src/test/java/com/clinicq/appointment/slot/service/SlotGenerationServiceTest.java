@@ -94,7 +94,8 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
     void skipsLeaveDays() throws Exception {
         LocalDate leaveDay = today.plusDays(3);
         postAndReturnId(API + "/clinics/" + clinicId + "/doctors/" + doctorId + "/leaves",
-                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(leaveDay, leaveDay));
+                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(leaveDay, leaveDay),
+                adminToken(clinicId));
 
         slotGenerationService.generateForClinic(clinicId);
 

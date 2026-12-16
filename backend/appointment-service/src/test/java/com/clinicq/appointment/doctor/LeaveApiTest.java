@@ -44,7 +44,8 @@ class LeaveApiTest extends BaseIntegrationTest {
 
     private long addLeaveAndReturnId(LocalDate from, LocalDate to) throws Exception {
         return postAndReturnId(leaves(clinicId, doctorId),
-                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(from, to));
+                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(from, to),
+                adminToken(clinicId));
     }
 
     /** The API refuses past leaves, so ended ones go straight into the DB (they exist in real life as history). */
