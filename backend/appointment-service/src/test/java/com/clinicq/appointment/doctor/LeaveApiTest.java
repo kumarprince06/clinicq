@@ -123,9 +123,12 @@ class LeaveApiTest extends BaseIntegrationTest {
         long behindDoctor = createDoctor(behindClinic, "Behind", "CARDIOLOGY");
 
         LocalDate behindToday = LocalDate.now(ZoneId.of("Pacific/Pago_Pago"));
+        actAsAdminOf(behindClinic);
 
         addLeave(behindClinic, behindDoctor, behindToday, behindToday, null)
                 .andExpect(status().isCreated());
+
+        actAsAdminOf(aheadClinic);
         addLeave(aheadClinic, aheadDoctor, behindToday, behindToday, null)
                 .andExpect(status().isUnprocessableContent());
     }

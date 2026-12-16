@@ -4,6 +4,7 @@ import com.clinicq.appointment.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
@@ -49,6 +50,7 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
                         """.formatted(day, start, end, slotMinutes).strip())
                 .collect(Collectors.joining(","));
         mockMvc.perform(put(API + "/clinics/" + clinic + "/doctors/" + doctor + "/schedule")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken(clinic)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"blocks\":[" + blocks + "]}"))
                 .andExpect(status().isOk());

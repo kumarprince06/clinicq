@@ -49,6 +49,7 @@ class StaffApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.data", hasSize(1)))
                 .andExpect(jsonPath("$.data[0].email", is("admin1@clinicq.test")));
 
+        actAsAdminOf(otherClinic);
         mockMvc.perform(get(API + "/clinics/" + otherClinic + "/staff"))
                 .andExpect(jsonPath("$.data[0].email", is("admin2@clinicq.test")));
     }
