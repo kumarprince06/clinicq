@@ -1,17 +1,21 @@
 package com.clinicq.appointment.identity.controller;
 
 import com.clinicq.appointment.common.web.ApiResponse;
+import com.clinicq.appointment.identity.dto.AddStaffRequest;
 import com.clinicq.appointment.identity.dto.ChangeRoleRequest;
 import com.clinicq.appointment.identity.dto.StaffResponse;
+import com.clinicq.appointment.identity.service.InvitationService;
 import com.clinicq.appointment.identity.service.StaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +30,7 @@ import java.util.List;
 public class StaffController {
 
     private final StaffService staffService;
+    private final InvitationService invitationService;
 
     @Operation(summary = "List the clinic's staff", description = "Sorted by name. INVITED = hasn't set a password yet.")
     @GetMapping
@@ -45,5 +50,23 @@ public class StaffController {
         staffService.remove(clinicId, userId);
         return ResponseEntity.noContent().build();
 
+    }
+
+
+    @Operation(summary = "Add a staff member by email",
+            description = "New person: invited account + invitation email (link valid 72 hours). "
+                    + "Existing account: added to the clinic + a notice email. Already on this clinic's staff: 422.")
+    @PostMapping
+    public ResponseEntity<ApiResponse<StaffResponse>> add(@PathVariable Long clinicId,
+                                                          @Valid @RequestBody AddStaffRequest request) {
+        StaffResponse added = invitationService.addStaff(clinicId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(added, "Staff member added"));
+    }
+
+    @Operation(summary = "Resend an invitation", description = "A new link; the previous one stops working. 422 if already accepted.")
+    @PostMapping("/{userId}/resend-invite")
+    public ResponseEntity<Void> resendInvitation(@PathVariable Long clinicId, @PathVariable Long userId) {
+        invitationService.resendInvitation(clinicId, userId);
+        return ResponseEntity.noContent().build();
     }
 }
