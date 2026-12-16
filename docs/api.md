@@ -10,6 +10,7 @@
 - Base path `/api/v1`. Clinic-scoped routes start with `/clinics/{clinicId}`.
 - JSON; times in ISO-8601 with offset; money in paise.
 - `Authorization: Bearer <JWT>` except clinic signup, register, login, accepting an invitation and public reads. Staff with several clinics call `/auth/select-clinic` after login to get a token for one clinic; that token's `clinic_id` must match `{clinicId}` in the path, and the token's permissions must include the one the endpoint needs.
+- A missing, invalid or expired token gets `401`. A clinic token for another clinic, or one without the permission the endpoint needs, gets `403`. Both use the `ApiResponse` error format.
 - `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
 - Pagination: `?page=0&size=20` (max 100) → `{ "items": [...], "page": 0, "size": 20, "total": 57 }`.
 - Errors: RFC 7807 `application/problem+json` with a `code`.
@@ -43,15 +44,15 @@
 | POST | /auth/select-clinic | Logged in | Get a token for one clinic where the user is staff | A |
 | POST | /auth/accept-invite | Public (token in body) | Set a password from an invitation link | A |
 | GET | /me | Logged in | Current user and memberships | A |
-| POST | /clinics/{clinicId}/staff | Admin | Add a doctor, receptionist or admin by email | A |
-| GET | /clinics/{clinicId}/staff | Admin | List the clinic's staff | A |
-| DELETE | /clinics/{clinicId}/staff/{userId} | Admin | Remove a staff member from the clinic (the account stays) | A |
-| PUT | /clinics/{clinicId}/staff/{userId}/role | Admin | Change a staff member's role (the last admin can't be demoted) | A |
-| POST | /clinics/{clinicId}/staff/{userId}/resend-invite | Admin | Send a new invitation link (the previous one stops working) | A |
-| GET | /clinics/{clinicId}/role-permissions | Admin | Permissions of each role at this clinic | A |
-| PUT | /clinics/{clinicId}/role-permissions/{role} | Admin | Replace the permissions of DOCTOR or RECEPTIONIST | A |
+| POST | /clinics/{clinicId}/staff | STAFF_CREATE (admin only) | Add a doctor, receptionist or admin by email | A |
+| GET | /clinics/{clinicId}/staff | STAFF_READ | List the clinic's staff | A |
+| DELETE | /clinics/{clinicId}/staff/{userId} | STAFF_DELETE (admin only) | Remove a staff member from the clinic (the account stays) | A |
+| PUT | /clinics/{clinicId}/staff/{userId}/role | STAFF_UPDATE_ROLE (admin only) | Change a staff member's role (the last admin can't be demoted) | A |
+| POST | /clinics/{clinicId}/staff/{userId}/resend-invite | STAFF_CREATE (admin only) | Send a new invitation link (the previous one stops working) | A |
+| GET | /clinics/{clinicId}/role-permissions | PERMISSION_READ | Permissions of each role at this clinic | A |
+| PUT | /clinics/{clinicId}/role-permissions/{role} | PERMISSION_UPDATE (admin only) | Replace the permissions of DOCTOR or RECEPTIONIST | A |
 | GET | /clinics?city=&area= | Public | Find clinics | A |
-| GET | /clinics/{clinicId}/doctors?specialty= | Public | Doctors at a clinic | A |
+| GET | /clinics/{clinicId}/doctors?specialty= | Public (`active=false` needs DOCTOR_READ) | Doctors at a clinic | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/slots?date= | Public | Bookable slots | A |
 | POST | /clinics/{clinicId}/holds | Patient | Hold a slot for 5 minutes | B |
 | DELETE | /clinics/{clinicId}/holds/{slotId} | Patient | Release a hold | B |
@@ -70,13 +71,13 @@
 | DELETE | /clinics/{clinicId}/waitlist/{id} | Patient | Leave a waitlist | E |
 | GET | /me/offers | Patient | My open slot offers | E |
 | POST | /clinics/{clinicId}/offers/{offerId}/claim | Patient | Claim an offered slot | E |
-| POST | /clinics/{clinicId}/doctors | Admin | Add a doctor | A |
-| GET | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Get weekly schedule | A |
-| PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | Admin | Replace weekly schedule (empty list clears it) | A |
-| POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin, Receptionist | Block leave | A |
-| GET | /clinics/{clinicId}/doctors/{doctorId}/leaves | Admin, Receptionist | List upcoming leaves (not ended yet) | A |
-| DELETE | /clinics/{clinicId}/doctors/{doctorId}/leaves/{leaveId} | Admin, Receptionist | Cancel a leave that hasn't ended (204) | A |
-| PUT | /clinics/{clinicId}/settings | Admin | Release time, booking window | A |
+| POST | /clinics/{clinicId}/doctors | DOCTOR_CREATE | Add a doctor | A |
+| GET | /clinics/{clinicId}/doctors/{doctorId}/schedule | SCHEDULE_READ | Get weekly schedule | A |
+| PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | SCHEDULE_UPDATE | Replace weekly schedule (empty list clears it) | A |
+| POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_CREATE | Block leave | A |
+| GET | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_READ | List upcoming leaves (not ended yet) | A |
+| DELETE | /clinics/{clinicId}/doctors/{doctorId}/leaves/{leaveId} | LEAVE_CANCEL | Cancel a leave that hasn't ended (204) | A |
+| PUT | /clinics/{clinicId}/settings | CLINIC_SETTINGS_UPDATE | Release time, booking window | A |
 | GET | /clinics/{clinicId}/stats/today | Admin | Avg wait, no-show rate | F |
 
 ## 3. Key endpoint details
