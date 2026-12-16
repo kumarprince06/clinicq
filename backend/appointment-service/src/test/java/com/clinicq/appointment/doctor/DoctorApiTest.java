@@ -21,6 +21,7 @@ public class DoctorApiTest extends BaseIntegrationTest {
     void createClinics() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         otherClinicId = createClinic("City Care", "Asia/Kolkata");
+        actAsAdminOf(clinicId);
     }
 
     private String doctors(long clinic) {
@@ -307,12 +308,5 @@ public class DoctorApiTest extends BaseIntegrationTest {
         mockMvc.perform(post(doctors(clinicId) + "/" + doctorId + "/deactivate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.active", is(false)));
-    }
-
-    @Test
-    void debug_whyIsTheTokenRejected() throws Exception {
-        String header = mockMvc.perform(get(API + "/clinics/{id}/doctors", clinicId))
-                .andReturn().getResponse().getHeader("WWW-Authenticate");
-        System.out.println(">>> WWW-Authenticate: " + header);
     }
 }

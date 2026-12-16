@@ -20,6 +20,7 @@ class StaffApiTest extends BaseIntegrationTest {
     void createClinicWithAdmin() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         adminId = userId("admin1@clinicq.test");
+        actAsAdminOf(clinicId);
     }
 
     // ====================================== List =======================================

@@ -32,6 +32,7 @@ class InvitationApiTest extends BaseIntegrationTest {
     void createClinicAndClearEmails() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         emails.clear();                 // the shared sender still holds emails from earlier tests
+        actAsAdminOf(clinicId);
     }
 
     // ---------------------------------------------------------------- adding staff

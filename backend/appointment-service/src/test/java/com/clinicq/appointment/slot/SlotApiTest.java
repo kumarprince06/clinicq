@@ -38,6 +38,7 @@ class SlotApiTest extends BaseIntegrationTest {
     void setUp() throws Exception {
         clinicId = createClinic("Sharma Clinic", ZONE);          // release 08:00, window 7 days
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);                       // before any protected request
         today = LocalDate.now(ZoneId.of(ZONE));
         putEveryDay(clinicId, doctorId);                          // 09:00-10:00, 20 min → 3 slots a day
         slotGenerationService.generateForClinic(clinicId);        // today .. today + 7

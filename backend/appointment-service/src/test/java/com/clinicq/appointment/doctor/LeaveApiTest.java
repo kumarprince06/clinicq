@@ -25,6 +25,7 @@ class LeaveApiTest extends BaseIntegrationTest {
     void createDoctor() throws Exception {
         clinicId = createClinic("Sharma Clinic", ZONE);
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);
         today = LocalDate.now(ZoneId.of(ZONE));
     }
 

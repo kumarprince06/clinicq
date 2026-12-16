@@ -34,6 +34,7 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
     void setUp() throws Exception {
         clinicId = createClinic("Sharma Clinic", ZONE);
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);                       // before any protected request
         today = LocalDate.now(ZoneId.of(ZONE));
         putEveryDay(clinicId, doctorId, "09:00", "10:00", 20);
     }

@@ -24,6 +24,7 @@ class ScheduleApiTest extends BaseIntegrationTest {
     void createDoctor() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);
     }
 
     private String schedule(long clinic, long doctor) {
