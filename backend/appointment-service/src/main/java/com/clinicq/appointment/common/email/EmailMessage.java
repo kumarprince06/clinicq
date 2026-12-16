@@ -2,7 +2,7 @@ package com.clinicq.appointment.common.email;
 
 import java.util.Objects;
 
-/** A plain-text email. Kept minimal: who, subject, body. */
+/** An email: recipient, subject, plain-text body and an optional HTML version. */
 public record EmailMessage(String to, String subject, String body, String html) {
 
     public EmailMessage {

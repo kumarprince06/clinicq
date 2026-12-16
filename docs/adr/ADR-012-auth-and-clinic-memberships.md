@@ -4,6 +4,7 @@
 | --- | --- |
 | Status | Accepted |
 | Date | 2026-12-14 |
+| Updated | 2026-12-16: email delivery over SMTP instead of Brevo's HTTP API |
 
 ## Context
 
@@ -28,7 +29,7 @@ Option 3, with stateless JWTs.
 - **Passwords:** BCrypt through `DelegatingPasswordEncoder`; at least 8 characters and not a very common password. An account is locked for 15 minutes after 5 failed logins in a row.
 - **Clinic signup:** `POST /clinics` is public and creates the clinic, the admin user, the `CLINIC_ADMIN` membership and the default permissions in one transaction.
 - **Staff:** a clinic admin adds staff by email; an existing account is reused. A clinic can't remove or demote its last admin. Removing staff deletes the membership, not the account.
-- **Invitations:** a new staff member gets an email with a one-time link (a random 32-byte token) to set their own password; only the token's SHA-256 hash is stored. The link stays valid until the password is set or 72 hours pass; opening it must not use it up, because email security scanners open links automatically, so only the `POST` that sets the password does. Resending cancels the previous link. An existing user gets a "you were added to this clinic" email instead. Emails are sent after the transaction commits. The same token mechanism will serve password resets. Emails go through an EmailSender interface: development, tests and CI use a logging sender (nothing is sent; tests capture the link), and demo and production use Brevo's transactional email HTTP API (free plan: 300 emails a day; API key from BREVO_API_KEY). No SMTP server and no Mailpit.
+- **Invitations:** a new staff member gets an email with a one-time link (a random 32-byte token) to set their own password; only the token's SHA-256 hash is stored. The link stays valid until the password is set or 72 hours pass; opening it must not use it up, because email security scanners open links automatically, so only the `POST` that sets the password does. Resending cancels the previous link. An existing user gets a "you were added to this clinic" email instead. Emails are sent after the transaction commits. The same token mechanism will serve password resets. Emails go through an EmailSender interface, chosen with clinicq.email.provider. log is the default for development, tests and CI: nothing is sent, and integration tests capture the emails to read the links. It must never be used in production, because the log would contain one-time links. smtp sends through Spring's JavaMailSender over SMTP, by default Brevo's relay (smtp-relay.brevo.com:587, STARTTLS required; free plan: 300 emails a day). The SMTP login, key and sender address come from SMTP_USERNAME, SMTP_PASSWORD and MAIL_FROM and are never committed. Each email has a plain-text and an HTML version, and all user-typed text in the HTML is escaped. Tokens are URL-safe Base64 so they survive being put in a link. We considered Brevo's HTTP API (HTTPS on port 443, clearer errors) and chose SMTP so the app isn't tied to one vendor's API: any SMTP relay works by changing host and credentials. No local mail server (Mailpit).
 - **Isolation:** for clinic-scoped staff endpoints, a token whose `clinic_id` differs from the path gets 403, as does a token without the needed permission. Public reads (clinics, doctors, slots) need no token.
 - **Errors:** 401 and 403 use the standard `ApiResponse` envelope.
 
@@ -40,7 +41,8 @@ Option 3, with stateless JWTs.
 - Positive: stateless tokens work across instances without a session store.
 - Negative: a token can't be revoked before it expires, and permission changes apply only when the next token is issued (login or clinic selection, at most 1 hour). Mitigation: short lifetime; refresh tokens, revocation or per-request permission loading can come later.
 - Negative: switching clinics needs a new token (one extra call).
-- Negative: the PRD non-goal on email is narrowed to appointment notifications; account emails need an email provider at deployment (Brevo's free plan over its HTTP API; development only logs emails).
+- Negative: the PRD non-goal on email is narrowed to appointment notifications; account emails need an SMTP provider at deployment (Brevo's free relay; development only logs emails).
+  Risk: some hosts block outgoing SMTP port 587, and Brevo's "Authorised IPs" setting must allow the server's IP (or be turned off). Check both before deploying; switching to an HTTP API sender is a single new EmailSender class if a host blocks SMTP.
 - Follow-up: V3 migration (memberships, account tokens, role permissions; users lose role and clinic_id, gain lockout columns, and password_hash becomes nullable; doctors.user_id is no longer unique). Later: stop one person's schedules overlapping across clinics, a personal leave that applies to all their clinics, and password reset using the token mechanism.
 - No refresh tokens in the first version (1-hour access tokens). **To change right after the auth phase:**
     clinic staff work full shifts, so re-login every hour is not acceptable. Refresh tokens with rotation → ADR-013.

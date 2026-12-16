@@ -39,7 +39,7 @@ clinicq:
     secret: ${CLINICQ_JWT_SECRET}   # from the environment; never committed
     ttl: 1h                          # token lifetime (Spring parses "1h" into a Duration)
   email:
-    provider: ${EMAIL_PROVIDER:log}              # log (dev, tests) | brevo (deployment, added later)
+    provider: ${EMAIL_PROVIDER:log}              # log (dev, tests) | smtp (real email)
     from-address: ${MAIL_FROM:}                  # a verified sender in Brevo
     from-name: ${MAIL_FROM_NAME:ClinicQ}
 

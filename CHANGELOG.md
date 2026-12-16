@@ -2,6 +2,19 @@
 
 One entry per session. Newest first.
 
+## Session 9 · 2026-12-16
+
+**Invitations**
+- Admins add staff by email. New people get a one-time invitation link (72 hours, SHA-256 hashed, URL-safe). People who already have an account get an "added" notice.
+- Resend invitation (the old link stops working) and accept invitation (sets the password and logs in).
+
+**Email**
+- `EmailSender` interface with a logging sender (dev, tests) and an SMTP sender (Brevo relay).
+- Emails are sent after the transaction commits, as plain text plus HTML, with all user text escaped.
+
+**Fixes**
+- Invitation tokens use URL-safe Base64, because `+` in a link was read as a space.
+
 ## Session 8 · 2026-12-16
 
 **API**
