@@ -84,6 +84,7 @@ class InvitationApiTest extends BaseIntegrationTest {
     void addSameEmailInDifferentCase_findsTheSamePerson() throws Exception {
         addStaff(clinicId, "Zoya@ClinicQ.TEST", "DOCTOR").andExpect(status().isCreated());
         long secondClinic = createClinic("Second Clinic", "Asia/Kolkata");
+        actAsAdminOf(secondClinic);
 
         addStaff(secondClinic, "zoya@clinicq.test", "RECEPTIONIST").andExpect(status().isCreated());
 
@@ -136,6 +137,17 @@ class InvitationApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.errors", hasSize(4)));
 
         assertThat(emails.sent()).isEmpty();
+    }
+
+
+
+    @Test
+    void addToAnotherClinic_returns403_andSendsNothing() throws Exception {
+        addStaff(999_999L, "zoya@clinicq.test", "DOCTOR").andExpect(status().isForbidden());
+
+        assertThat(emails.sent()).isEmpty();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from users where email = 'zoya@clinicq.test'",
+                Integer.class)).isZero();
     }
 
     // ---------------------------------------------------------------- accepting
@@ -207,7 +219,7 @@ class InvitationApiTest extends BaseIntegrationTest {
         addStaff(clinicId, "zoya@clinicq.test", "DOCTOR").andExpect(status().isCreated());
         String firstToken = emails.lastToken();
         long secondClinic = createClinic("Second Clinic", "Asia/Kolkata");
-
+        actAsAdminOf(secondClinic);
         addStaff(secondClinic, "zoya@clinicq.test", "DOCTOR").andExpect(status().isCreated());
         String secondToken = emails.lastToken();
 
@@ -251,6 +263,7 @@ class InvitationApiTest extends BaseIntegrationTest {
     void resend_forSomeoneNotOnThisClinicsStaff_returns404() throws Exception {
         long userId = userIdFrom(addStaff(clinicId, "zoya@clinicq.test", "DOCTOR"));
         long otherClinic = createClinic("Second Clinic", "Asia/Kolkata");
+        actAsAdminOf(otherClinic);
 
         resend(otherClinic, userId).andExpect(status().isNotFound());
     }

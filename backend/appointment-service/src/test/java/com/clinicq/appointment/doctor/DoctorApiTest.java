@@ -114,6 +114,16 @@ public class DoctorApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.errors[0].field", is("lastName")));
     }
 
+    @Test
+    void createDoctor_inAnotherClinic_returns403() throws Exception {
+        mockMvc.perform(post(doctors(999))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Asha","lastName":"Rao","specialty":"CARDIOLOGY"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
     // ====================================== get =======================================
 
     @Test
