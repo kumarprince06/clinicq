@@ -35,7 +35,7 @@
 
 ## 2. Endpoints
 
-| Method | Path | Role | Purpose | Phase |
+| Method | Path | Access | Purpose | Phase |
 | --- | --- | --- | --- | --- |
 | POST | /clinics | Public | Clinic signup: the clinic and its first admin | A |
 | POST | /auth/register | Public | Create an account (any account can book as a patient) | A |
