@@ -2,6 +2,7 @@ package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.common.config.JwtConfig;
 import com.clinicq.appointment.common.config.JwtProperties;
+import com.clinicq.appointment.common.security.JwtClaims;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.User;
 import com.clinicq.appointment.identity.enums.Permission;
@@ -52,7 +53,7 @@ class TokenServiceTest {
 
         assertThat(jwt.getSubject()).isEqualTo("7");
         assertThat(jwt.getClaimAsString("iss")).isEqualTo("clinicq");
-        assertThat(jwt.hasClaim(TokenService.CLAIM_CLINIC_ID)).isFalse();
+        assertThat(jwt.hasClaim(JwtClaims.CLINIC_ID)).isFalse();
     }
 
     @Test
@@ -64,9 +65,9 @@ class TokenServiceTest {
                 .clinicToken(user, membership, List.of(Permission.LEAVE_CREATE, Permission.LEAVE_READ));
         Jwt jwt = decoder.decode(token.value());
 
-        assertThat(jwt.getClaim(TokenService.CLAIM_CLINIC_ID).toString()).isEqualTo("3");
-        assertThat(jwt.getClaimAsString(TokenService.CLAIM_ROLE)).isEqualTo("RECEPTIONIST");
-        assertThat(jwt.getClaimAsStringList(TokenService.CLAIM_PERMISSIONS))
+        assertThat(jwt.getClaim(JwtClaims.CLINIC_ID).toString()).isEqualTo("3");
+        assertThat(jwt.getClaimAsString(JwtClaims.ROLE)).isEqualTo("RECEPTIONIST");
+        assertThat(jwt.getClaimAsStringList(JwtClaims.PERMISSIONS))
                 .containsExactly("LEAVE_CREATE", "LEAVE_READ");
     }
 
