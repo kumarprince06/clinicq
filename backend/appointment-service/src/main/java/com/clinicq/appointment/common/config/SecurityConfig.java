@@ -1,5 +1,6 @@
 package com.clinicq.appointment.common.config;
 
+import com.clinicq.appointment.common.security.JsonAuthenticationEntryPoint;
 import com.clinicq.appointment.common.security.JwtClaims;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +25,7 @@ public class SecurityConfig {
     private static final String API = WebConfig.API_PREFIX;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JsonAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable) // tokens go in a header, not cookies, so CSRF can't happen
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(auth -> auth
                         // Public: No API exists
@@ -49,11 +50,15 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/error").permitAll()
                         // Everything else needs a valid token; permissions are checked on each method
-                        .anyRequest().authenticated()).oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(authenticationEntryPoint))   // no token
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }
 
-    /** Lets @RequiresPermission fill '{value}' in its @PreAuthorize expression. */
+    /**
+     * Lets @RequiresPermission fill '{value}' in its @PreAuthorize expression.
+     */
     @Bean
     static AnnotationTemplateExpressionDefaults annotationTemplateExpressionDefaults() {
         return new AnnotationTemplateExpressionDefaults();
