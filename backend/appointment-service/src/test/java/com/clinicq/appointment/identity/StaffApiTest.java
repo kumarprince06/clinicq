@@ -20,6 +20,7 @@ class StaffApiTest extends BaseIntegrationTest {
     void createClinicWithAdmin() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         adminId = userId("admin1@clinicq.test");
+        actAsAdminOf(clinicId);
     }
 
     // ====================================== List =======================================
@@ -48,14 +49,15 @@ class StaffApiTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.data", hasSize(1)))
                 .andExpect(jsonPath("$.data[0].email", is("admin1@clinicq.test")));
 
+        actAsAdminOf(otherClinic);
         mockMvc.perform(get(API + "/clinics/" + otherClinic + "/staff"))
                 .andExpect(jsonPath("$.data[0].email", is("admin2@clinicq.test")));
     }
 
     @Test
-    void list_ofMissingClinic_returns404() throws Exception {
+    void list_ofAnotherClinic_returns403() throws Exception {
         mockMvc.perform(get(API + "/clinics/999/staff"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     // ==================================== Change role ====================================

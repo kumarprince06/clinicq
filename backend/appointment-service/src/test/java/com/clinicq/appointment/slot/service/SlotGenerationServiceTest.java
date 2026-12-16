@@ -4,6 +4,7 @@ import com.clinicq.appointment.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
@@ -34,6 +35,7 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
     void setUp() throws Exception {
         clinicId = createClinic("Sharma Clinic", ZONE);
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);                       // before any protected request
         today = LocalDate.now(ZoneId.of(ZONE));
         putEveryDay(clinicId, doctorId, "09:00", "10:00", 20);
     }
@@ -48,6 +50,7 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
                         """.formatted(day, start, end, slotMinutes).strip())
                 .collect(Collectors.joining(","));
         mockMvc.perform(put(API + "/clinics/" + clinic + "/doctors/" + doctor + "/schedule")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken(clinic)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"blocks\":[" + blocks + "]}"))
                 .andExpect(status().isOk());
@@ -94,7 +97,8 @@ class SlotGenerationServiceTest extends BaseIntegrationTest {
     void skipsLeaveDays() throws Exception {
         LocalDate leaveDay = today.plusDays(3);
         postAndReturnId(API + "/clinics/" + clinicId + "/doctors/" + doctorId + "/leaves",
-                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(leaveDay, leaveDay));
+                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(leaveDay, leaveDay),
+                adminToken(clinicId));
 
         slotGenerationService.generateForClinic(clinicId);
 

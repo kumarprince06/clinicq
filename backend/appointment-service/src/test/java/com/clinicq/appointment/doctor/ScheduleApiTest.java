@@ -24,6 +24,7 @@ class ScheduleApiTest extends BaseIntegrationTest {
     void createDoctor() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);
     }
 
     private String schedule(long clinic, long doctor) {
@@ -226,15 +227,18 @@ class ScheduleApiTest extends BaseIntegrationTest {
     void schedule_ofAnotherClinicsDoctor_returns404AndIsUntouched() throws Exception {
         long otherClinicId = createClinic("City Care", "Asia/Kolkata");
         long otherDoctorId = createDoctor(otherClinicId, "Khan", "DERMATOLOGY");
+        actAsAdminOf(otherClinicId);
+
         putWeek(otherClinicId, otherDoctorId, week(block("FRIDAY", "09:00", "12:00", 30)))
                 .andExpect(status().isOk());
-
+        actAsAdminOf(clinicId);
         mockMvc.perform(get(schedule(clinicId, otherDoctorId)))
                 .andExpect(status().isNotFound());
         putWeek(clinicId, otherDoctorId, week())
                 .andExpect(status().isNotFound());
 
         // The empty-list PUT through the wrong clinic must NOT have cleared it
+        actAsAdminOf(otherClinicId);
         mockMvc.perform(get(schedule(otherClinicId, otherDoctorId)))
                 .andExpect(jsonPath("$.data.blocks", hasSize(1)));
     }

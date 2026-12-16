@@ -1,5 +1,6 @@
 package com.clinicq.appointment.identity.controller;
 
+import com.clinicq.appointment.common.security.JwtClaims;
 import com.clinicq.appointment.common.web.ApiResponse;
 import com.clinicq.appointment.identity.dto.AcceptInviteRequest;
 import com.clinicq.appointment.identity.dto.AuthResponse;
@@ -10,7 +11,6 @@ import com.clinicq.appointment.identity.dto.SelectClinicRequest;
 import com.clinicq.appointment.identity.enums.Role;
 import com.clinicq.appointment.identity.service.AuthService;
 import com.clinicq.appointment.identity.service.InvitationService;
-import com.clinicq.appointment.identity.service.TokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -59,10 +59,10 @@ public class AuthController {
     @Operation(summary = "Who am I", description = "The logged-in person, the clinic of the current token, and all their clinics.")
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<MeResponse>> me(@AuthenticationPrincipal Jwt jwt) {
-        Long clinicId = jwt.hasClaim(TokenService.CLAIM_CLINIC_ID)
-                ? ((Number) jwt.getClaim(TokenService.CLAIM_CLINIC_ID)).longValue() : null;
-        Role role = jwt.hasClaim(TokenService.CLAIM_ROLE)
-                ? Role.valueOf(jwt.getClaimAsString(TokenService.CLAIM_ROLE)) : null;
+        Long clinicId = jwt.hasClaim(JwtClaims.CLINIC_ID)
+                ? ((Number) jwt.getClaim(JwtClaims.CLINIC_ID)).longValue() : null;
+        Role role = jwt.hasClaim(JwtClaims.ROLE)
+                ? Role.valueOf(jwt.getClaimAsString(JwtClaims.ROLE)) : null;
         return ResponseEntity.ok(ApiResponse.ok(authService.me(userId(jwt), clinicId, role)));
     }
 

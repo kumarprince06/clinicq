@@ -1,5 +1,8 @@
 package com.clinicq.appointment.doctor.controller;
 
+import com.clinicq.appointment.common.security.ClinicAccess;
+import com.clinicq.appointment.common.security.Permission;
+import com.clinicq.appointment.common.security.RequiresPermission;
 import com.clinicq.appointment.common.web.ApiResponse;
 import com.clinicq.appointment.common.web.PageResponse;
 import com.clinicq.appointment.doctor.dto.CreateDoctorRequest;
@@ -24,15 +27,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import static com.clinicq.appointment.common.security.Permission.DOCTOR_READ;
+
 @Tag(name = "Doctors", description = "Doctors of a clinic: add, list, update, activate and deactivate")
 @RestController
 @RequestMapping("/clinics/{clinicId}/doctors")
 @RequiredArgsConstructor
 public class DoctorController {
     private final DoctorService doctorService;
+    private final ClinicAccess clinicAccess;      // add to the fields
 
     @Operation(summary = "Add a doctor to a clinic",
             description = "defaultConsultMinutes is optional (1-120, default 10). New doctors are active.")
+    @RequiresPermission(Permission.DOCTOR_CREATE)
     @PostMapping
     public ResponseEntity<ApiResponse<DoctorResponse>> create(
             @PathVariable Long clinicId,
@@ -63,13 +70,16 @@ public class DoctorController {
             @RequestParam(defaultValue = "true") boolean active,
             @PageableDefault(size = 20, sort = "lastName") Pageable pageable
     ) {
-
+        if (!active) {
+            clinicAccess.require(clinicId, DOCTOR_READ);     // inactive doctors are a staff view
+        }
         return ResponseEntity.ok(ApiResponse.ok(doctorService.list(clinicId, specialty, active, pageable)));
     }
 
 
     @Operation(summary = "Update a doctor",
             description = "Full replace: all fields, including defaultConsultMinutes, are required.")
+    @RequiresPermission(Permission.DOCTOR_UPDATE)
     @PutMapping("/{doctorId}")
     public ResponseEntity<ApiResponse<DoctorResponse>> update(
             @PathVariable Long clinicId,
@@ -82,6 +92,7 @@ public class DoctorController {
 
     @Operation(summary = "Deactivate a doctor",
             description = "Hides the doctor from the default list. Calling it again is safe (idempotent).")
+    @RequiresPermission(Permission.DOCTOR_ACTIVATE)
     @PostMapping("/{doctorId}/deactivate")
     public ResponseEntity<ApiResponse<DoctorResponse>> deactivate(
             @PathVariable Long clinicId,
@@ -91,6 +102,7 @@ public class DoctorController {
     }
 
     @Operation(summary = "Activate a doctor", description = "Calling it again is safe (idempotent).")
+    @RequiresPermission(Permission.DOCTOR_ACTIVATE)
     @PostMapping("/{doctorId}/activate")
     public ResponseEntity<ApiResponse<DoctorResponse>> activate(
             @PathVariable Long clinicId,

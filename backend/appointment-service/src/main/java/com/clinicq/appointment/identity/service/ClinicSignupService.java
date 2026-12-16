@@ -2,6 +2,7 @@ package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.clinic.dto.ClinicResponse;
 import com.clinicq.appointment.clinic.service.ClinicService;
+import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.dto.AuthResponse;
 import com.clinicq.appointment.identity.dto.ClinicSignupRequest;
 import com.clinicq.appointment.identity.dto.ClinicSignupResponse;
@@ -10,7 +11,6 @@ import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.ClinicRolePermission;
 import com.clinicq.appointment.identity.entity.User;
 import com.clinicq.appointment.identity.enums.DefaultPermissions;
-import com.clinicq.appointment.identity.enums.Permission;
 import com.clinicq.appointment.identity.enums.Role;
 import com.clinicq.appointment.identity.repository.ClinicMembershipRepository;
 import com.clinicq.appointment.identity.repository.ClinicRolePermissionRepository;

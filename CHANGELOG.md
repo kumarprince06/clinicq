@@ -2,6 +2,16 @@
 
 One entry per session. Newest first.
 
+## Session 10 · 2026-12-16
+
+**Security**
+- Every endpoint is closed by default; public ones are listed explicitly.
+- Clinic endpoints check the token's clinic and a permission (`@RequiresPermission`); wrong clinic or missing permission → 403.
+- 401 responses use the `ApiResponse` format.
+
+**Tests**
+- Real-token test helpers (admin, staff); access rules tested per role.
+
 ## Session 9 · 2026-12-16
 
 **Invitations**

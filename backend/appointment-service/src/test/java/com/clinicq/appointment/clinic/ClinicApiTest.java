@@ -258,6 +258,7 @@ public class ClinicApiTest extends BaseIntegrationTest {
     @Test
     void updateDetails_changesNameAreaCity() throws Exception {
         long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
 
         mockMvc.perform(put(CLINICS + "/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -274,18 +275,22 @@ public class ClinicApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void updateDetails_missingClinic_returns404() throws Exception {
+    void updateDetails_ofAnotherClinic_returns403() throws Exception {
+        long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
+
         mockMvc.perform(put(CLINICS + "/999")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Sharma Care","area":"Koramangala","city":"Bengaluru"}
                                 """))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void updateDetails_withBlankCity_returns400() throws Exception {
         long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
 
         mockMvc.perform(put(CLINICS + "/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -301,6 +306,7 @@ public class ClinicApiTest extends BaseIntegrationTest {
     @Test
     void updateBookingPolicy_changesValues() throws Exception {
         long id = createClinic("Sharma Clinic", "UTC");
+        actAsAdminOf(id);
 
         mockMvc.perform(put(CLINICS + "/" + id + "/booking-policy")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -319,6 +325,7 @@ public class ClinicApiTest extends BaseIntegrationTest {
     @Test
     void updateBookingPolicy_withInvalidTimezone_returns422AndKeepsOldPolicy() throws Exception {
         long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
 
         mockMvc.perform(put(CLINICS + "/" + id + "/booking-policy")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -336,6 +343,7 @@ public class ClinicApiTest extends BaseIntegrationTest {
     @Test
     void updateBookingPolicy_withMissingReleaseTime_returns400() throws Exception {
         long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
 
         mockMvc.perform(put(CLINICS + "/" + id + "/booking-policy")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -347,13 +355,16 @@ public class ClinicApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void updateBookingPolicy_missingClinic_returns404() throws Exception {
+    void updateBookingPolicy_ofAnotherClinic_returns403() throws Exception {
+        long id = createClinic("Sharma Clinic", "Asia/Kolkata");
+        actAsAdminOf(id);
+
         mockMvc.perform(put(CLINICS + "/999/booking-policy")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"timezone":"Asia/Kolkata","releaseTime":"12:30","bookingWindowDays":14}
+                                {"timezone":"Asia/Kolkata","releaseTime":"08:00","bookingWindowDays":7}
                                 """))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
     }
 
     // ===================================== helpers ====================================

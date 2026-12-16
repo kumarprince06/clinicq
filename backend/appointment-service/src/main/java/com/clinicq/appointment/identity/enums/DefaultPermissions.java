@@ -1,10 +1,12 @@
 package com.clinicq.appointment.identity.enums;
 
+import com.clinicq.appointment.common.security.Permission;
+
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-import static com.clinicq.appointment.identity.enums.Permission.*;
+import static com.clinicq.appointment.common.security.Permission.*;
 
 /** Permissions each editable role starts with when a clinic signs up. CLINIC_ADMIN always has all. */
 public final class DefaultPermissions {

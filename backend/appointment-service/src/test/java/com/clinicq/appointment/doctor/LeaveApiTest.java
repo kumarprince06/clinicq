@@ -25,6 +25,7 @@ class LeaveApiTest extends BaseIntegrationTest {
     void createDoctor() throws Exception {
         clinicId = createClinic("Sharma Clinic", ZONE);
         doctorId = createDoctor(clinicId, "Rao", "CARDIOLOGY");
+        actAsAdminOf(clinicId);
         today = LocalDate.now(ZoneId.of(ZONE));
     }
 
@@ -44,7 +45,8 @@ class LeaveApiTest extends BaseIntegrationTest {
 
     private long addLeaveAndReturnId(LocalDate from, LocalDate to) throws Exception {
         return postAndReturnId(leaves(clinicId, doctorId),
-                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(from, to));
+                "{\"fromDate\":\"%s\",\"toDate\":\"%s\"}".formatted(from, to),
+                adminToken(clinicId));
     }
 
     /** The API refuses past leaves, so ended ones go straight into the DB (they exist in real life as history). */
@@ -121,9 +123,12 @@ class LeaveApiTest extends BaseIntegrationTest {
         long behindDoctor = createDoctor(behindClinic, "Behind", "CARDIOLOGY");
 
         LocalDate behindToday = LocalDate.now(ZoneId.of("Pacific/Pago_Pago"));
+        actAsAdminOf(behindClinic);
 
         addLeave(behindClinic, behindDoctor, behindToday, behindToday, null)
                 .andExpect(status().isCreated());
+
+        actAsAdminOf(aheadClinic);
         addLeave(aheadClinic, aheadDoctor, behindToday, behindToday, null)
                 .andExpect(status().isUnprocessableContent());
     }

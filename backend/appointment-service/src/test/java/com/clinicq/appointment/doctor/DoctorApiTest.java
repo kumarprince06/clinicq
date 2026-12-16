@@ -21,6 +21,7 @@ public class DoctorApiTest extends BaseIntegrationTest {
     void createClinics() throws Exception {
         clinicId = createClinic("Sharma Clinic", "Asia/Kolkata");
         otherClinicId = createClinic("City Care", "Asia/Kolkata");
+        actAsAdminOf(clinicId);
     }
 
     private String doctors(long clinic) {
@@ -55,17 +56,6 @@ public class DoctorApiTest extends BaseIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.defaultConsultMinutes", is(20)));
-    }
-
-    @Test
-    void createDoctor_inMissingClinic_returns404() throws Exception {
-        mockMvc.perform(post(doctors(999))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"firstName":"Asha","lastName":"Rao","specialty":"CARDIOLOGY"}
-                                """))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message", is("Clinic 999 not found")));
     }
 
     @Test
@@ -111,6 +101,16 @@ public class DoctorApiTest extends BaseIntegrationTest {
                                 """.formatted("a".repeat(61))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field", is("lastName")));
+    }
+
+    @Test
+    void createDoctor_inAnotherClinic_returns403() throws Exception {
+        mockMvc.perform(post(doctors(999))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Asha","lastName":"Rao","specialty":"CARDIOLOGY"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     // ====================================== get =======================================

@@ -1,9 +1,10 @@
 package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.common.config.JwtProperties;
+import com.clinicq.appointment.common.security.JwtClaims;
+import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.User;
-import com.clinicq.appointment.identity.enums.Permission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -24,9 +25,6 @@ import java.util.List;
 public class TokenService {
 
     public static final String ISSUER = "clinicq";
-    public static final String CLAIM_CLINIC_ID = "clinic_id";
-    public static final String CLAIM_ROLE = "role";
-    public static final String CLAIM_PERMISSIONS = "permissions";
 
     private final JwtEncoder jwtEncoder;
     private final JwtProperties jwtProperties;
@@ -43,9 +41,9 @@ public class TokenService {
     public IssuedToken clinicToken(User user, ClinicMembership membership, Collection<Permission> permissions) {
         List<String> permissionNames = permissions.stream().map(Enum::name).sorted().toList();
         JwtClaimsSet claims = baseClaims(user)
-                .claim(CLAIM_CLINIC_ID, membership.getClinicId())
-                .claim(CLAIM_ROLE, membership.getRole().name())
-                .claim(CLAIM_PERMISSIONS, permissionNames)
+                .claim(JwtClaims.CLINIC_ID, membership.getClinicId())
+                .claim(JwtClaims.ROLE, membership.getRole().name())
+                .claim(JwtClaims.PERMISSIONS, permissionNames)
                 .build();
         return issue(claims);
     }
