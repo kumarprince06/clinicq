@@ -17,7 +17,7 @@ public final class SecureTokens {
     public static String newToken() {
         byte[] token = new byte[32];
         RANDOM.nextBytes(token);
-        return Base64.getEncoder().encodeToString(token);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(token);
     }
 
     public static String sha256Token(String token) {

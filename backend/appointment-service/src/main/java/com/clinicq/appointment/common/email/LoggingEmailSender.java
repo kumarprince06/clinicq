@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "clinic.email.provider", havingValue = "log", matchIfMissing = true)
+@ConditionalOnProperty(name = "clinicq.email.provider", havingValue = "log", matchIfMissing = true)
 public class LoggingEmailSender implements EmailSender {
 
     @Override

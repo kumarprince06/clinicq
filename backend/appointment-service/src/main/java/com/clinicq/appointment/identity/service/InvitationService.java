@@ -1,6 +1,7 @@
 package com.clinicq.appointment.identity.service;
 
 import com.clinicq.appointment.clinic.service.ClinicService;
+import com.clinicq.appointment.common.email.EmailLayout;
 import com.clinicq.appointment.common.email.EmailMessage;
 import com.clinicq.appointment.common.email.EmailRequestedEvent;
 import com.clinicq.appointment.common.exception.BusinessException;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /** Adding staff by email, resending invitations, and accepting them (ADR-012). */
 @Service
@@ -90,12 +92,23 @@ public class InvitationService {
                 new ClinicMembership(user, clinicId, request.role()));
 
         if (user.canLogIn()) {
-            requestEmail(user, "You've been added to " + clinicName + " on ClinicQ", """
+            String loginUrl = baseUrl + "/login";
+            requestEmail(user,
+                    "You've been added to " + clinicName + " on ClinicQ",
+                    """
                     Hi %s,
-
+            
                     %s has added you to their team on ClinicQ.
-                    Log in with your existing account and pick %s to start.
-                    """.formatted(user.getFirstName(), clinicName, clinicName));
+                    Log in with your existing account and pick %s to start: %s
+                    """.formatted(user.getFirstName(), clinicName, clinicName, loginUrl),
+                    EmailLayout.withButton(
+                            "You've joined " + clinicName,
+                            List.of("Hi " + user.getFirstName() + ",",
+                                    clinicName + " has added you to their team on ClinicQ. "
+                                            + "Log in with your existing account and pick " + clinicName + " to start."),
+                            "Log in to ClinicQ",
+                            loginUrl,
+                            "You're getting this because a clinic admin added your email to their staff."));
         } else {
             sendInvitation(user, clinicName);
         }
@@ -141,20 +154,28 @@ public class InvitationService {
                 user, SecureTokens.sha256Token(token), clock.instant(), INVITE_VALID_FOR));   // only the hash is stored
 
         String link = baseUrl + "/accept-invite?token=" + token;
-        requestEmail(user, "You're invited to join " + clinicName + " on ClinicQ", """
-                Hi %s,
+        String subject = "You're invited to join " + clinicName + " on ClinicQ";
+        String text = """
+        Hi %s,
 
-                %s has added you to their team on ClinicQ. Set your password to get started:
+        %s has added you to their team on ClinicQ. Set your password to get started:
 
-                %s
+        %s
 
-                This link works for 72 hours. If you weren't expecting this email, you can ignore it.
-                """.formatted(user.getFirstName(), clinicName, link));
+        This link works for 72 hours and can be used once. If you weren't expecting this email, you can ignore it.
+        """.formatted(user.getFirstName(), clinicName, link);
+        String html = EmailLayout.withButton(
+                "You're invited to join " + clinicName,
+                List.of("Hi " + user.getFirstName() + ",",
+                        clinicName + " has added you to their team on ClinicQ. Set your password to get started."),
+                "Set your password",
+                link,
+                "This link works for 72 hours and can be used once. If you weren't expecting this email, you can ignore it.");
+        requestEmail(user, subject, text, html);
     }
 
-    /** Sent only if this transaction commits (EmailEventListener). */
-    private void requestEmail(User user, String subject, String body) {
-        events.publishEvent(new EmailRequestedEvent(new EmailMessage(user.getEmail(), subject, body)));
+    private void requestEmail(User user, String subject, String text, String html) {
+        events.publishEvent(new EmailRequestedEvent(new EmailMessage(user.getEmail(), subject, text, html)));
     }
 
 }
