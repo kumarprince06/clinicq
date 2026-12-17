@@ -12,12 +12,10 @@ import java.util.UUID;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
-    Optional<RefreshToken> findByTokenHash(String token);
+    Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    /**
-     * Logout or reuse detected: every token of that login stops working
-     */
+    /** Logout or reuse detected: every token of that login stops working. */
     @Modifying
-    @Query("update RefreshToken t set t.revokedAt = :now where t.family_id == t.familyId and t.revoedAt  is null")
-    int revokedFamily(@Param("familyId") UUID familyId, @Param("now") Instant now);
+    @Query("update RefreshToken t set t.revokedAt = :now where t.familyId = :familyId and t.revokedAt is null")
+    int revokeFamily(@Param("familyId") UUID familyId, @Param("now") Instant now);
 }
