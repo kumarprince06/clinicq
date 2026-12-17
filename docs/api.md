@@ -56,6 +56,7 @@
 | PUT | /clinics/{clinicId}/role-permissions/{role} | PERMISSION_UPDATE (admin only) | Replace the permissions of DOCTOR or RECEPTIONIST | A |
 | GET | /clinics?city=&area= | Public | Find clinics | A |
 | GET | /clinics/{clinicId}/doctors?specialty= | Public (`active=false` needs DOCTOR_READ) | Doctors at a clinic | A |
+| GET | /specialties | Public | Every specialty: `code` to send, `name` to show | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/slots?date= | Public | Bookable slots | A |
 | POST | /clinics/{clinicId}/holds | Patient | Hold a slot for 5 minutes | B |
 | DELETE | /clinics/{clinicId}/holds/{slotId} | Patient | Release a hold | B |

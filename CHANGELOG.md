@@ -10,6 +10,14 @@ One entry per session. Newest first.
 - One API client: unwraps `ApiResponse`, turns failures into `ApiError`, keeps the access token in memory, shares a single refresh between requests that get a 401.
 - Sign in with client and server validation messages; session restored on reload from the refresh cookie; clinic picker; sign out; 404 page.
 - Vite proxies `/api` to the backend, so no CORS is needed.
+- Clinic signup page (clinic and first admin in one form; logged in straight away).
+- App shell: sidebar with role-based navigation, clinic switcher, user menu; mobile menu.
+- Doctors list with TanStack Query: Active/Inactive filter, paging, loading skeletons, empty and error states.
+- Add doctor dialog (native `<dialog>`), with the list refreshed after saving.
+- Shared components: `DataTable`, `Pill`, `EmptyState`, `Modal`, `SelectField`, `PageHeader`.
+
+**API**
+- `GET /specialties` (public): every specialty with its code and display name, for dropdowns.
 
 **CI**
 - New job "Frontend lint and build" (Node from `frontend/.nvmrc`, `npm ci`, lint, build).

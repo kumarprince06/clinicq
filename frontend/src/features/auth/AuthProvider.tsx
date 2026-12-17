@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useToast } from '../../components/ui/toast-context'
 import { refreshSession, setAccessToken, setSessionExpiredHandler } from '../../lib/api'
-import { fetchMe, login, logout, selectClinic, type LoginInput } from './auth-api'
+import { fetchMe, login, logout, selectClinic, signupClinic, type LoginInput, type SignupInput } from './auth-api'
 import { AuthContext, type AuthStatus } from './auth-context'
 import type { Me } from './types'
 
@@ -48,6 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedIn')
   }
 
+  async function signUp(input: SignupInput) {
+  await signupClinic(input)
+  setMe(await fetchMe())
+  setStatus('signedIn')
+}
+
   async function chooseClinic(clinicId: number) {
     await selectClinic(clinicId)
     setMe(await fetchMe())
@@ -64,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext value={{ status, me, signIn, chooseClinic, signOut }}>
+    <AuthContext value={{ status, me, signIn, signUp, chooseClinic, signOut }}>
       {children}
     </AuthContext>
   )
