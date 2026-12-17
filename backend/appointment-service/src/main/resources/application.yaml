@@ -37,7 +37,7 @@ management:
 clinicq:
   jwt:
     secret: ${CLINICQ_JWT_SECRET}   # from the environment; never committed
-    ttl: 1h                          # token lifetime (Spring parses "1h" into a Duration)
+    ttl: 15m                          # token lifetime (Spring parses "15m" into a Duration)
   refresh-token:
     ttl: 7d                          # idle limit: renewed on every refresh (ADR-013)
   email:

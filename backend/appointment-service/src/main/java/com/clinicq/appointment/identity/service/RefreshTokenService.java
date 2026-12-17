@@ -25,7 +25,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class RefreshTokenService {
 
-    static final String LOG_IN_AGAIN = "Your login has expired. Please log in again.";
+    public static final String LOG_IN_AGAIN = "Your login has expired. Please log in again.";
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final RefreshTokenProperties properties;

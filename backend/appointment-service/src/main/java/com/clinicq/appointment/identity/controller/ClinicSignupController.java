@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClinicSignupController {
 
     private final ClinicSignupService clinicSignupService;
+    private final RefreshCookies refreshCookies;
+
 
     @Operation(summary = "Sign up a clinic",
             description = "Creates the clinic, its first admin account and default role permissions together, "
@@ -29,7 +31,7 @@ public class ClinicSignupController {
                     + "(defaults: UTC, 08:00, 7 days).")
     @PostMapping
     public ResponseEntity<ApiResponse<ClinicSignupResponse>> signup(@Valid @RequestBody ClinicSignupRequest request) {
-        ClinicSignupResponse response = clinicSignupService.signup(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, "Clinic created"));
+        return refreshCookies.respond(HttpStatus.CREATED, clinicSignupService.signup(request), "Clinic created");
+
     }
 }

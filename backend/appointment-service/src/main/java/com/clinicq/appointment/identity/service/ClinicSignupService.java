@@ -6,6 +6,7 @@ import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.dto.AuthResponse;
 import com.clinicq.appointment.identity.dto.ClinicSignupRequest;
 import com.clinicq.appointment.identity.dto.ClinicSignupResponse;
+import com.clinicq.appointment.identity.dto.LoginResult;
 import com.clinicq.appointment.identity.dto.MembershipSummary;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
 import com.clinicq.appointment.identity.entity.ClinicRolePermission;
@@ -31,9 +32,10 @@ public class ClinicSignupService {
     private final ClinicMembershipRepository  clinicMembershipRepository;
     private final ClinicRolePermissionRepository clinicRolePermissionRepository;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
-    public ClinicSignupResponse signup(ClinicSignupRequest request) {
+    public LoginResult<ClinicSignupResponse> signup(ClinicSignupRequest request) {
 
         // 1. Admin account first: a taken email fails before any clinic row is written
         User admin = authService.createAccount(request.admin());
@@ -57,7 +59,8 @@ public class ClinicSignupService {
         List<MembershipSummary> memberships =
                 List.of(new MembershipSummary(clinic.id(), clinic.name(), Role.CLINIC_ADMIN));
 
-        return new ClinicSignupResponse(clinic, AuthResponse.forClinic(token, membership, memberships));
+        ClinicSignupResponse response = new ClinicSignupResponse(clinic, AuthResponse.forClinic(token, membership, memberships));
+        return new LoginResult<>(response, refreshTokenService.startLogin(admin, clinic.id()));
     }
 
 }

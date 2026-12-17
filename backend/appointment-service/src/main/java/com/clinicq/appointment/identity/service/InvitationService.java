@@ -10,6 +10,7 @@ import com.clinicq.appointment.common.security.SecureTokens;
 import com.clinicq.appointment.identity.dto.AcceptInviteRequest;
 import com.clinicq.appointment.identity.dto.AddStaffRequest;
 import com.clinicq.appointment.identity.dto.AuthResponse;
+import com.clinicq.appointment.identity.dto.LoginResult;
 import com.clinicq.appointment.identity.dto.StaffResponse;
 import com.clinicq.appointment.identity.entity.AccountToken;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
@@ -131,7 +132,7 @@ public class InvitationService {
 
     /** Sets the password from a valid link, uses the link up, and logs the person in. */
     @Transactional
-    public AuthResponse acceptInvitation(AcceptInviteRequest request) {
+    public LoginResult<AuthResponse> acceptInvitation(AcceptInviteRequest request) {
         Instant now = clock.instant();
         AccountToken link = accountTokenRepository.findByTokenHash(SecureTokens.sha256Token(request.token()))
                 .filter(t -> t.getPurpose() == TokenPurpose.INVITE)
