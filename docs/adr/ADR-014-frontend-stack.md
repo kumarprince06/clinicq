@@ -23,7 +23,7 @@ For styling: a component library (MUI, Chakra) versus Tailwind versus our own CS
 Option 3, with a short list of standard libraries and our own small component set.
 
 - **Libraries:** React Router (pages), TanStack Query (server data: loading, errors, caching, refetch), React Hook Form (forms). Nothing else until a screen needs it.
-- **Styling:** CSS Modules plus one `tokens.css` of CSS variables (colours, fonts, spacing, radius). The design is custom, so a component library would be fought rather than used.
+- **Styling:** Tailwind CSS v4 with our colours and fonts in one `@theme` block, used by our own small components. Not a component library (PrimeReact, MUI): their look would have to be overridden everywhere to match our design.
 - **Shared components:** `Button`, `Field`, `Banner`, `Toast`, `Pill`, `Card`, `Modal`/`ConfirmDialog`, `DataTable`, `EmptyState`, `Skeleton`, `AppShell`. Pages only compose them.
 - **One API client (`api.ts`):** unwraps `ApiResponse`, sends the access token, and turns errors into one `ApiError` type. Field errors (400 with details) go to the matching `Field`; everything else goes to a `Banner` or toast. Pages don't write their own error handling.
 - **Tokens:** the access token lives only in memory (a module variable / React context), never in `localStorage`. On a 401 the client calls `POST /auth/refresh` once, shares that single in-flight refresh with every waiting request, then retries them. If the refresh fails, the user sees "Your login has expired" and goes to sign-in. On page reload the app calls `/auth/refresh` first to get a new access token from the cookie.

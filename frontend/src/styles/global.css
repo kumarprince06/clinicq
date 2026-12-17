@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+/* Design tokens: each one becomes a class (bg-primary, text-muted, font-heading...) */
+@theme {
+  --color-primary: #0b7a75;
+  --color-primary-hover: #075e5a;
+  --color-primary-soft: #dff3f1;
+  --color-accent: #f2a93b;
+  --color-accent-soft: #fff1d6;
+  --color-accent-text: #8a4b00;
+
+  --color-ink: #0a1f24;
+  --color-ink-2: #11292f;
+  --color-ink-line: #26444b;
+  --color-on-ink: #a9c3c6;
+  --color-ground: #edf3f3;
+  --color-text: #0a1f24;
+  --color-text-2: #2e3a4d;
+  --color-muted: #4a5568;
+  --color-hint: #5b6576;
+  --color-line: #dde2ea;
+  --color-line-strong: #cbd2dc;
+
+  --color-success: #0e6b4a;
+  --color-success-soft: #e3f5ec;
+  --color-danger: #b42318;
+  --color-danger-hover: #8f1c13;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f5c2bc;
+  --color-danger-text: #7a1a12;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  body { @apply bg-ground text-text antialiased; }
+  h1, h2, h3 { @apply font-heading tracking-tight; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-primary; }
+}
