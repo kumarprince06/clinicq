@@ -9,3 +9,14 @@ export type Doctor = {
   active: boolean
   createdAt: string
 }
+
+/** GET /specialties */
+export type SpecialtyOption = { code: string; name: string }
+
+/** POST /clinics/{clinicId}/doctors */
+export type CreateDoctorInput = {
+  firstName: string
+  lastName: string
+  specialty: string
+  defaultConsultMinutes?: number
+}

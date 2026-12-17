@@ -79,6 +79,7 @@
 | PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | SCHEDULE_UPDATE | Replace weekly schedule (empty list clears it) | A |
 | POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_CREATE | Block leave | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_READ | List upcoming leaves (not ended yet) | A |
+| GET | /specialties | Public | Every specialty: `code` to send, `name` to show | A |
 | DELETE | /clinics/{clinicId}/doctors/{doctorId}/leaves/{leaveId} | LEAVE_CANCEL | Cancel a leave that hasn't ended (204) | A |
 | PUT | /clinics/{clinicId}/settings | CLINIC_SETTINGS_UPDATE | Release time, booking window | A |
 | GET | /clinics/{clinicId}/stats/today | Admin | Avg wait, no-show rate | F |

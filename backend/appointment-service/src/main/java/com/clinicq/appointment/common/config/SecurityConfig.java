@@ -42,7 +42,8 @@ public class SecurityConfig {
                                 API + "/clinics/*",
                                 API + "/clinics/*/doctors",
                                 API + "/clinics/*/doctors/*",
-                                API + "/clinics/*/doctors/*/slots").permitAll()
+                                API + "/clinics/*/doctors/*/slots",
+                                API + "/specialties").permitAll()
                         // API docs, health, and Spring's error page (else every error would turn into 401)
                         .requestMatchers(
                                 "/v3/api-docs/**",

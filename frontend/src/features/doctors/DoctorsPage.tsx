@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn'
 import { useClinicId } from '../auth/auth-context'
 import { useDoctors } from './doctors-api'
 import type { Doctor } from './types'
+import { AddDoctorDialog } from './AddDoctorDialog'
 
 const columns: Column<Doctor>[] = [
   {
@@ -35,6 +36,7 @@ export function DoctorsPage() {
   const clinicId = useClinicId()
   const [active, setActive] = useState(true)
   const [page, setPage] = useState(0)
+  const [adding, setAdding] = useState(false)
   const { data, isPending, isError, error, refetch, isFetching } = useDoctors(clinicId, { active, page })
 
   function showStatus(value: boolean) {
@@ -47,7 +49,7 @@ export function DoctorsPage() {
       <PageHeader
         title="Doctors"
         description="Patients can book only active doctors with a weekly schedule."
-        actions={<Button>Add doctor</Button>}
+        actions={<Button onClick={() => setAdding(true)}>Add doctor</Button>}
       />
 
       <div role="group" aria-label="Status" className="mb-4 inline-flex gap-1 rounded-xl bg-line p-1">
@@ -99,6 +101,7 @@ export function DoctorsPage() {
           )}
         </>
       )}
+      <AddDoctorDialog open={adding} onClose={() => setAdding(false)} />
     </>
   )
 }
