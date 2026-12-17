@@ -5,11 +5,15 @@ import { SelectClinicPage } from '../features/auth/SelectClinicPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { DoctorsPage } from '../features/doctors/DoctorsPage'
 import { NotFoundPage } from './NotFoundPage'
+import { SignUpPage } from '../features/auth/SignUpPage'
 
 export const router = createBrowserRouter([
   {
     element: <PublicOnly />,
-    children: [{ path: '/signin', element: <SignInPage /> }],
+    children: [
+      { path: '/signin', element: <SignInPage /> },
+      { path: '/signup', element: <SignUpPage /> },
+    ],
   },
   {
     element: <RequireAuth />,

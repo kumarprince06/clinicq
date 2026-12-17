@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { LoginInput } from './auth-api'
+import type { LoginInput, SignupInput } from './auth-api'
 import type { Me } from './types'
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
@@ -8,6 +8,7 @@ export type AuthContextValue = {
   status: AuthStatus
   me: Me | null
   signIn: (input: LoginInput) => Promise<void>
+  signUp: (input: SignupInput) => Promise<void>
   chooseClinic: (clinicId: number) => Promise<void>
   signOut: () => Promise<void>
 }
