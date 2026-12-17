@@ -2,6 +2,18 @@
 
 One entry per session. Newest first.
 
+## Session 13 · 2026-12-18
+
+**Clinic web app (ADR-014)**
+- New `frontend/`: React 19, TypeScript, Vite, Tailwind CSS v4 with the ClinicQ teal theme.
+- Shared components: `Button`, `Field`, `PasswordField`, `Banner`, toasts, `PageLoader`.
+- One API client: unwraps `ApiResponse`, turns failures into `ApiError`, keeps the access token in memory, shares a single refresh between requests that get a 401.
+- Sign in with client and server validation messages; session restored on reload from the refresh cookie; clinic picker; sign out; 404 page.
+- Vite proxies `/api` to the backend, so no CORS is needed.
+
+**CI**
+- New job "Frontend lint and build" (Node from `frontend/.nvmrc`, `npm ci`, lint, build).
+
 ## Session 12 · 2026-12-17
 
 **Refresh tokens (ADR-013)**
