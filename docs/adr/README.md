@@ -19,3 +19,4 @@ An ADR records one important technical decision: the context, the options, the c
 | [011](ADR-011-ai-assistance.md) | AI assistance with Spring AI, local models and fallbacks | Proposed |
 | [012](ADR-012-auth-and-clinic-memberships.md) | Authentication, clinic memberships and clinic-scoped tokens | Accepted |
 | [013](ADR-013-refresh-tokens.md) | Refresh tokens with rotation, in an HttpOnly cookie | Accepted |
+| [014](ADR-014-frontend-stack.md) | Clinic web app with React, TypeScript and Vite | Accepted |
