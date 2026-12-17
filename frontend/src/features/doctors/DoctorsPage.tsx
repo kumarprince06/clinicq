@@ -78,7 +78,7 @@ export function DoctorsPage() {
         </Banner>
       ) : !isPending && data.content.length === 0 ? (
         active ? (
-          <EmptyState title="No doctors yet" action={<Button>Add doctor</Button>}>
+          <EmptyState title="No doctors yet" action={<Button onClick={() => setAdding(true)}>Add doctor</Button>}>
             Add your first doctor and set their hours. Patients can book as soon as a schedule is saved.
           </EmptyState>
         ) : (

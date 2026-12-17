@@ -56,6 +56,7 @@
 | PUT | /clinics/{clinicId}/role-permissions/{role} | PERMISSION_UPDATE (admin only) | Replace the permissions of DOCTOR or RECEPTIONIST | A |
 | GET | /clinics?city=&area= | Public | Find clinics | A |
 | GET | /clinics/{clinicId}/doctors?specialty= | Public (`active=false` needs DOCTOR_READ) | Doctors at a clinic | A |
+| GET | /specialties | Public | Every specialty: `code` to send, `name` to show | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/slots?date= | Public | Bookable slots | A |
 | POST | /clinics/{clinicId}/holds | Patient | Hold a slot for 5 minutes | B |
 | DELETE | /clinics/{clinicId}/holds/{slotId} | Patient | Release a hold | B |
@@ -79,7 +80,6 @@
 | PUT | /clinics/{clinicId}/doctors/{doctorId}/schedule | SCHEDULE_UPDATE | Replace weekly schedule (empty list clears it) | A |
 | POST | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_CREATE | Block leave | A |
 | GET | /clinics/{clinicId}/doctors/{doctorId}/leaves | LEAVE_READ | List upcoming leaves (not ended yet) | A |
-| GET | /specialties | Public | Every specialty: `code` to send, `name` to show | A |
 | DELETE | /clinics/{clinicId}/doctors/{doctorId}/leaves/{leaveId} | LEAVE_CANCEL | Cancel a leave that hasn't ended (204) | A |
 | PUT | /clinics/{clinicId}/settings | CLINIC_SETTINGS_UPDATE | Release time, booking window | A |
 | GET | /clinics/{clinicId}/stats/today | Admin | Avg wait, no-show rate | F |
