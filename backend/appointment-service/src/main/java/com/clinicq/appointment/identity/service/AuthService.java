@@ -107,16 +107,6 @@ public class AuthService {
 
         // 4. Success: clear failures, then decide which token to give
         user.recordSuccessfulLogin();
-
-//        List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
-//        List<MembershipSummary> summaries = toSummaries(memberships);
-//
-//        if (memberships.size() == 1) {
-//            ClinicMembership only = memberships.get(0);
-//            return AuthResponse.forClinic(tokenService.clinicToken(user, only, permissionsFor(only)), only, summaries);
-//        }
-//        return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
-
         return issueTokens(user);
     }
 
