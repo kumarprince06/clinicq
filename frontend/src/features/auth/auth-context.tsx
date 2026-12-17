@@ -19,3 +19,10 @@ export function useAuth() {
   if (!auth) throw new Error('useAuth must be used inside <AuthProvider>')
   return auth
 }
+
+/** The clinic of the current token. Only for pages inside <RequireClinic>. */
+export function useClinicId(): number {
+  const { me } = useAuth()
+  if (!me?.clinicId) throw new Error('useClinicId must be used inside <RequireClinic>')
+  return me.clinicId
+}
