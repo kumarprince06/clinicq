@@ -2,6 +2,15 @@
 
 One entry per session. Newest first.
 
+## Session 11 · 2026-12-17
+
+**Role permissions**
+- `GET /clinics/{clinicId}/role-permissions`: each role's permissions, plus every permission with admin-only ones marked.
+- `PUT /clinics/{clinicId}/role-permissions/{role}`: replace what DOCTOR or RECEPTIONIST may do. CLINIC_ADMIN can't be edited; admin-only permissions can't be granted (422). Changes apply at the next login or clinic selection.
+
+**Cleanup**
+- Removed commented-out code in `AuthService.login`.
+
 ## Session 10 · 2026-12-16
 
 **Security**
