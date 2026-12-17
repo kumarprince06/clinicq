@@ -2,6 +2,18 @@
 
 One entry per session. Newest first.
 
+## Session 12 · 2026-12-17
+
+**Refresh tokens (ADR-013)**
+- Access tokens now last 15 minutes. Every login path also sets a refresh token in an HttpOnly, Secure, SameSite=Strict cookie (7 days, renewed on every use).
+- `POST /auth/refresh`: new access token and a rotated refresh cookie. Reusing an old refresh token revokes the whole login (theft detection).
+- `POST /auth/logout`: ends the login and deletes the cookie.
+- Each refresh reloads membership and permissions: removed staff get an account token, permission changes apply within 15 minutes.
+- Flyway V4: `refresh_tokens` (only SHA-256 hashes stored).
+
+**Tests**
+- `RefreshTokenApiTest`: cookie attributes, rotation, reuse detection, expiry, logout (one login only), removed staff, permission changes.
+
 ## Session 11 · 2026-12-17
 
 **Role permissions**

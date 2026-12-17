@@ -33,6 +33,8 @@ public class SecurityConfig {
                                 API + "/auth/register",
                                 API + "/auth/login",
                                 API + "/auth/accept-invite",
+                                API + "/auth/refresh",
+                                API + "/auth/logout",
                                 API + "/clinics").permitAll()
                         // Public reads for patients (inactive doctors are checked in the controller)
                         .requestMatchers(HttpMethod.GET,

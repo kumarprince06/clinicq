@@ -7,10 +7,12 @@ import com.clinicq.appointment.common.exception.InvalidCredentialsException;
 import com.clinicq.appointment.common.security.Permission;
 import com.clinicq.appointment.identity.dto.AuthResponse;
 import com.clinicq.appointment.identity.dto.LoginRequest;
+import com.clinicq.appointment.identity.dto.LoginResult;
 import com.clinicq.appointment.identity.dto.MeResponse;
 import com.clinicq.appointment.identity.dto.MembershipSummary;
 import com.clinicq.appointment.identity.dto.RegisterRequest;
 import com.clinicq.appointment.identity.entity.ClinicMembership;
+import com.clinicq.appointment.identity.entity.RefreshToken;
 import com.clinicq.appointment.identity.entity.User;
 import com.clinicq.appointment.identity.enums.Role;
 import com.clinicq.appointment.identity.repository.ClinicMembershipRepository;
@@ -44,6 +46,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final Clock clock;
     private final String dummyHash;   // BCrypt hash of a throwaway password, for equal timing
+    private final RefreshTokenService refreshTokenService;
 
 
     public AuthService(UserRepository userRepository,
@@ -52,7 +55,8 @@ public class AuthService {
                        ClinicService clinicService,
                        PasswordEncoder passwordEncoder,
                        TokenService tokenService,
-                       Clock clock) {
+                       Clock clock,
+                       RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.clinicMembershipRepository = clinicMembershipRepository;
         this.clinicRolePermissionRepository = clinicRolePermissionRepository;
@@ -61,12 +65,12 @@ public class AuthService {
         this.tokenService = tokenService;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("timing-equaliser-not-a-real-password");
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        User user = createAccount(request);
-        return AuthResponse.forAccount(tokenService.accountToken(user), List.of());
+    public LoginResult<AuthResponse> register(RegisterRequest request) {
+        return issueTokens(createAccount(request));
     }
 
     /** Creates a person who can log in. Shared by self-registration and clinic signup, so the rules stay in one place. */
@@ -83,7 +87,7 @@ public class AuthService {
 
 
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
-    public AuthResponse login(LoginRequest request) {
+    public LoginResult<AuthResponse> login(LoginRequest request) {
         String email = User.normalizeEmail(request.email());
         User user = userRepository.findByEmail(email).orElse(null);
 
@@ -111,30 +115,55 @@ public class AuthService {
     }
 
     /**
-     * The tokens for someone who just proved who they are (login or accepted invitation):
-     * a clinic token if they work at exactly one clinic, otherwise an account token and their clinics.
+     * Tokens for someone who just proved who they are (login, registration, accepted invitation):
+     * a clinic token if they work at exactly one clinic, otherwise an account token; plus a new login's refresh token.
      */
-    public AuthResponse issueTokens(User user) {
+    public LoginResult<AuthResponse> issueTokens(User user) {
         List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
-        List<MembershipSummary> summaries = toSummaries(memberships);
+        Long onlyClinic = memberships.size() == 1 ? memberships.get(0).getClinicId() : null;
 
-        if (memberships.size() == 1) {
-            ClinicMembership only = memberships.get(0);
-            return AuthResponse.forClinic(tokenService.clinicToken(user, only, permissionsFor(only)), only, summaries);
-        }
-        return AuthResponse.forAccount(tokenService.accountToken(user), summaries);
+        AuthResponse response = accessTokenFor(user, onlyClinic, memberships);
+        return new LoginResult<>(response, refreshTokenService.startLogin(user, response.clinicId()));
     }
 
-    /** Switch the session to one clinic: a new token scoped to it. Works with an account or a clinic token. */
-    public AuthResponse selectClinic(Long userId, Long clinicId) {
+    /** Switch to one clinic: a token scoped to it. The previous login (cookie) ends, and a new one starts. */
+    @Transactional
+    public LoginResult<AuthResponse> selectClinic(Long userId, Long clinicId, String currentRefreshToken) {
         User user = loadActiveUser(userId);
+        List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(userId);
 
-        ClinicMembership membership = clinicMembershipRepository.findByUserIdAndClinicId(userId, clinicId)
-                .orElseThrow(() -> new ForbiddenException("You are not a member of this clinic"));
+        if(memberships.stream().noneMatch(m -> m.getClinicId().equals(clinicId))) {
+            throw new ForbiddenException("You are not a member of this clinic");
+        }
 
-        List<MembershipSummary> summaries = toSummaries(clinicMembershipRepository.findByUserId(userId));
-        return AuthResponse.forClinic(
-                tokenService.clinicToken(user, membership, permissionsFor(membership)), membership, summaries);
+        AuthResponse response = accessTokenFor(user, clinicId, memberships);
+        if (currentRefreshToken != null) {
+            refreshTokenService.endLogin(currentRefreshToken);
+        }
+        return new LoginResult<>(response, refreshTokenService.startLogin(user, clinicId));
+    }
+
+    /**
+     * A new access token from the refresh cookie (ADR-013). Rebuilt from the database: if the person
+     * was removed from the clinic, they get an account token instead. The refresh token rotates.
+     * noRollbackFor: when reuse is detected, the family revocation must commit even though we answer 401.
+     */
+    @Transactional(noRollbackFor = InvalidCredentialsException.class)
+    public LoginResult<AuthResponse> refresh(String refreshToken) {
+        RefreshToken used = refreshTokenService.use(refreshToken);
+        User user = loadActiveUser(used.getUser().getId());
+        List<ClinicMembership> memberships = clinicMembershipRepository.findByUserId(user.getId());
+
+        AuthResponse response = accessTokenFor(user, used.getClinicId(), memberships);
+        return new LoginResult<>(response, refreshTokenService.continueLogin(used, response.clinicId()));
+    }
+
+    /** Ends this login. Without a cookie there is nothing to end; logout still succeeds. */
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken != null) {
+            refreshTokenService.endLogin(refreshToken);
+        }
     }
 
     /** The person behind the token; clinicId and role come from the token itself. */
@@ -171,5 +200,15 @@ public class AuthService {
                 .map(m -> new MembershipSummary(m.getClinicId(), names.get(m.getClinicId()), m.getRole()))
                 .sorted(Comparator.comparing(MembershipSummary::clinicName))
                 .toList();
+    }
+
+    /** A clinic token if the person is (still) a member of clinicId, otherwise an account token. */
+    private AuthResponse accessTokenFor(User user, Long clinicId, List<ClinicMembership> memberships) {
+        List<MembershipSummary> summaries = toSummaries(memberships);
+        return memberships.stream()
+                .filter(m -> m.getClinicId().equals(clinicId))
+                .findFirst()
+                .map(m -> AuthResponse.forClinic(tokenService.clinicToken(user, m, permissionsFor(m)), m, summaries))
+                .orElseGet(() -> AuthResponse.forAccount(tokenService.accountToken(user), summaries));
     }
 }

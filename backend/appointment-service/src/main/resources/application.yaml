@@ -37,7 +37,9 @@ management:
 clinicq:
   jwt:
     secret: ${CLINICQ_JWT_SECRET}   # from the environment; never committed
-    ttl: 1h                          # token lifetime (Spring parses "1h" into a Duration)
+    ttl: 15m                          # access token lifetime (ADR-013); renewed with the refresh cookie
+  refresh-token:
+    ttl: 7d                          # idle limit: renewed on every refresh (ADR-013)
   email:
     provider: ${EMAIL_PROVIDER:log}              # log (dev, tests) | smtp (real email)
     from-address: ${MAIL_FROM:}                  # a verified sender in Brevo
