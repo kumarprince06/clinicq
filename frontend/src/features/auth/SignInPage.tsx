@@ -5,22 +5,22 @@ import { Button } from '../../components/ui/Button'
 import { Field } from '../../components/ui/Field'
 import { useToast } from '../../components/ui/toast-context'
 import { showFormError } from '../../lib/form-errors'
-import { login, type LoginInput } from './auth-api'
+import { type LoginInput } from './auth-api'
+import { useAuth } from './auth-context'
 import { PasswordField } from '../../components/ui/PasswordField'
 
 export function SignInPage() {
     const toast = useToast()
+    const { signIn } = useAuth()
     const [formError, setFormError] = useState<string | null>(null)
     const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginInput>()
 
     async function onSubmit(values: LoginInput) {
         setFormError(null)
         try {
-            const auth = await login(values)
-            toast({
-                title: 'Signed in',
-                message: auth.clinicId ? 'Opening your clinic…' : 'Choose a clinic to continue.',
-            })
+            await signIn(values)
+            toast({ title: 'Signed in' })
+            // No navigate() here: PublicOnly sees we're signed in and sends us to "/".
         } catch (error) {
             setFormError(showFormError(error, setError))
         }
