@@ -43,6 +43,8 @@
 | POST | /auth/login | Public | Get a token and the user's clinic memberships | A |
 | POST | /auth/select-clinic | Logged in | Get a token for one clinic where the user is staff | A |
 | POST | /auth/accept-invite | Public (token in body) | Set a password from an invitation link | A |
+| POST | /auth/refresh | Public (refresh cookie) | New access token and refresh cookie; a reused refresh token revokes the login (401) | A |
+| POST | /auth/logout | Public (refresh cookie) | Revoke this login and clear the cookie (204) | A |
 | GET | /me | Logged in | Current user and memberships | A |
 | POST | /clinics/{clinicId}/staff | STAFF_CREATE (admin only) | Add a doctor, receptionist or admin by email | A |
 | GET | /clinics/{clinicId}/staff | STAFF_READ | List the clinic's staff | A |

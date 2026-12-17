@@ -5,6 +5,7 @@
 | Status | Accepted |
 | Date | 2026-12-14 |
 | Updated | 2026-12-16: email delivery over SMTP instead of Brevo's HTTP API |
+| Updated | 2026-12-17: token lifetime and refresh tokens, see ADR-013 |
 
 ## Context
 
@@ -24,7 +25,7 @@ Option 3, with stateless JWTs.
 
 - **Users and memberships:** `users` holds one row per person (no role, no clinic). `clinic_memberships (user_id, clinic_id, role)` holds each job, unique per user and clinic. Roles: `DOCTOR`, `RECEPTIONIST`, `CLINIC_ADMIN`. Any user can book as a patient, so there is no patient membership.
 - **Login:** returns a token without a clinic plus the list of memberships. `POST /auth/select-clinic` returns a token for one clinic (`clinic_id`, `role`, permissions). With exactly one membership, login returns that clinic's token directly.
-- **Tokens:** JWT signed with HS256 using a secret from configuration (at least 32 bytes, never committed), valid for 1 hour, no refresh tokens yet. Claims: `sub` (user id), and for clinic tokens `clinic_id`, `role` and the role's permissions. Issued and verified with Spring Security's OAuth2 resource server support (`JwtEncoder`/`JwtDecoder`), not a custom filter.
+- **Tokens:** JWT signed with HS256 using a secret from configuration (at least 32 bytes, never committed), valid for 15 minutes, renewed with a refresh token (ADR-013). Claims: `sub` (user id), and for clinic tokens `clinic_id`, `role` and the role's permissions. Issued and verified with Spring Security's OAuth2 resource server support (`JwtEncoder`/`JwtDecoder`), not a custom filter.
 - **Authorization model:** role-based access with fine-grained permissions. The list of permissions is a `Permission` enum in code. Each clinic has its own role-to-permissions mapping in `clinic_role_permissions`, seeded from defaults in code at signup; admins can change the permissions of `DOCTOR` and `RECEPTIONIST`. `CLINIC_ADMIN` always has every permission and can't be edited, so a clinic can't lock itself out. Endpoints check permissions, never roles.
 - **Passwords:** BCrypt through `DelegatingPasswordEncoder`; at least 8 characters and not a very common password. An account is locked for 15 minutes after 5 failed logins in a row.
 - **Clinic signup:** `POST /clinics` is public and creates the clinic, the admin user, the `CLINIC_ADMIN` membership and the default permissions in one transaction.
@@ -44,5 +45,4 @@ Option 3, with stateless JWTs.
 - Negative: the PRD non-goal on email is narrowed to appointment notifications; account emails need an SMTP provider at deployment (Brevo's free relay; development only logs emails).
   Risk: some hosts block outgoing SMTP port 587, and Brevo's "Authorised IPs" setting must allow the server's IP (or be turned off). Check both before deploying; switching to an HTTP API sender is a single new EmailSender class if a host blocks SMTP.
 - Follow-up: V3 migration (memberships, account tokens, role permissions; users lose role and clinic_id, gain lockout columns, and password_hash becomes nullable; doctors.user_id is no longer unique). Later: stop one person's schedules overlapping across clinics, a personal leave that applies to all their clinics, and password reset using the token mechanism.
-- No refresh tokens in the first version (1-hour access tokens). **To change right after the auth phase:**
-    clinic staff work full shifts, so re-login every hour is not acceptable. Refresh tokens with rotation → ADR-013.
+- Refresh tokens with rotation are decided in ADR-013 (15-minute access tokens, 7-day sliding refresh tokens in an HttpOnly cookie).c staff work full shifts, so re-login every hour is not acceptable. Refresh tokens with rotation → ADR-013.
