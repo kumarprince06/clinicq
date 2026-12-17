@@ -11,6 +11,7 @@
 - JSON; times in ISO-8601 with offset; money in paise.
 - `Authorization: Bearer <JWT>` except clinic signup, register, login, accepting an invitation and public reads. Staff with several clinics call `/auth/select-clinic` after login to get a token for one clinic; that token's `clinic_id` must match `{clinicId}` in the path, and the token's permissions must include the one the endpoint needs.
 - A missing, invalid or expired token gets `401`. A clinic token for another clinic, or one without the permission the endpoint needs, gets `403`. Both use the `ApiResponse` error format.
+- Access tokens last 15 minutes. Signup, register, login, accept-invite and select-clinic also set the refresh token as an HttpOnly cookie (`clinicq_refresh`, `Path=/api/v1/auth`, 7 days, renewed on every refresh). It never appears in a response body. When the access token expires, call `POST /auth/refresh`; a `401` there means log in again.
 - `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
 - Pagination: `?page=0&size=20` (max 100) → `{ "items": [...], "page": 0, "size": 20, "total": 57 }`.
 - Errors: RFC 7807 `application/problem+json` with a `code`.
