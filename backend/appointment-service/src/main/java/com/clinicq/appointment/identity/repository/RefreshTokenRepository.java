@@ -17,7 +17,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     /**
      * Logout or reuse detected: every token of that login stops working
      */
-
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now where t.family_id == t.familyId and t.revoedAt  is null")
     int revokedFamily(@Param("familyId") UUID familyId, @Param("now") Instant now);
