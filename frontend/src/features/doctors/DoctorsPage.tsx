@@ -11,6 +11,7 @@ import { useClinicId } from '../auth/auth-context'
 import { useDoctors } from './doctors-api'
 import type { Doctor } from './types'
 import { AddDoctorDialog } from './AddDoctorDialog'
+import { Link } from 'react-router'
 
 const columns: Column<Doctor>[] = [
   {
@@ -20,7 +21,9 @@ const columns: Column<Doctor>[] = [
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-hover">
           {d.firstName[0]}{d.lastName[0]}
         </span>
-        <span className="font-semibold">Dr. {d.firstName} {d.lastName}</span>
+        <Link to={`/doctors/${d.id}`} className="font-semibold text-text no-underline hover:text-primary hover:underline">
+          Dr. {d.firstName} {d.lastName}
+        </Link>
       </div>
     ),
   },

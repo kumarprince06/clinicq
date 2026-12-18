@@ -15,6 +15,12 @@ One entry per session. Newest first.
 - Doctors list with TanStack Query: Active/Inactive filter, paging, loading skeletons, empty and error states.
 - Add doctor dialog (native `<dialog>`), with the list refreshed after saving.
 - Shared components: `DataTable`, `Pill`, `EmptyState`, `Modal`, `SelectField`, `PageHeader`.
+- Doctor detail page: weekly schedule editor (per-block overlap and slot-length errors before saving), leaves (add, cancel with confirmation), activate and deactivate.
+- Staff page: invite by email, resend invitation, inline role change, remove with confirmation. Accept-invite page for invited staff (expired links explained).
+- Role permissions grid: per-role checkboxes grouped by area, admin column and admin-only rows locked, unsaved-changes bar with save and discard.
+- `/login` redirects to `/signin` (the backend's "added to a clinic" email links there).
+- `cn()` uses `tailwind-merge`, so a class passed through `className` really overrides the component's own.
+- Shared components: `ConfirmDialog`.
 
 **API**
 - `GET /specialties` (public): every specialty with its code and display name, for dropdowns.

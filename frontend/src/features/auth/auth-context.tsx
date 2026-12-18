@@ -9,6 +9,7 @@ export type AuthContextValue = {
   me: Me | null
   signIn: (input: LoginInput) => Promise<void>
   signUp: (input: SignupInput) => Promise<void>
+  acceptInvitation: (token: string, password: string) => Promise<void>
   chooseClinic: (clinicId: number) => Promise<void>
   signOut: () => Promise<void>
 }

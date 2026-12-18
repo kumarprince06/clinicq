@@ -20,6 +20,12 @@ export async function login(input: LoginInput): Promise<void> {
   setAccessToken(auth.accessToken)
 }
 
+/** Sets the password from the invitation link's token and logs the person in. */
+export async function acceptInvite(token: string, password: string): Promise<void> {
+  const auth = await api.post<AuthResponse>('/auth/accept-invite', { token, password }, { retryOn401: false })
+  setAccessToken(auth.accessToken)
+}
+
 export async function selectClinic(clinicId: number): Promise<void> {
   const auth = await api.post<AuthResponse>('/auth/select-clinic', { clinicId })
   setAccessToken(auth.accessToken)
