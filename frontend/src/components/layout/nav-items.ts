@@ -21,7 +21,7 @@ export const navIcons = {
 export const navItems: NavItem[] = [
     { label: 'Doctors', to: '/doctors', icon: 'doctors' },
     { label: "Today's queue", to: '/queue', icon: 'queue', soon: true },
-    { label: 'Staff', to: '/staff', icon: 'staff', roles: ['CLINIC_ADMIN'], soon: true },
+    { label: 'Staff', to: '/staff', icon: 'staff', roles: ['CLINIC_ADMIN'] },
     { label: 'Role permissions', to: '/role-permissions', icon: 'lock', roles: ['CLINIC_ADMIN'], soon: true },
     { label: 'Clinic settings', to: '/settings', icon: 'settings', roles: ['CLINIC_ADMIN'], soon: true },
 ]
