@@ -9,6 +9,7 @@ import { DoctorDetailPage } from '../features/doctors/DoctorDetailPage'
 import { DoctorsPage } from '../features/doctors/DoctorsPage'
 import { StaffPage } from '../features/staff/StaffPage'
 import { NotFoundPage } from './NotFoundPage'
+import { RolePermissionsPage } from '../features/permissions/RolePermissionsPage'
 
 export const router = createBrowserRouter([
   {
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
               { path: '/doctors', element: <DoctorsPage /> },
               { path: '/doctors/:doctorId', element: <DoctorDetailPage /> },
               { path: '/staff', element: <StaffPage /> },
+              { path: '/role-permissions', element: <RolePermissionsPage /> },
             ],
           },
         ],
