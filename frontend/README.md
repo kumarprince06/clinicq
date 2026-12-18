@@ -25,9 +25,11 @@ The backend must run on `http://localhost:8080`. Vite forwards `/api` there, so 
 ```
 src/
 ├── app/            router, app-wide pages (404)
-├── components/ui/  shared components: Button, Field, PasswordField, Banner, Toast, PageLoader
-├── features/       one folder per feature (auth, doctors, …), like the backend packages
-├── lib/            api client, form error helper, cn()
+├── components/
+│   ├── layout/     AppShell (sidebar), PageHeader, nav items
+│   └── ui/         Button, Field, PasswordField, SelectField, Banner, toasts, Modal, ConfirmDialog, DataTable, Pill, EmptyState, PageLoader
+├── features/       auth, doctors, staff, permissions (like the backend packages)
+├── lib/            api client, query client, form errors, dates, cn()
 └── styles/         Tailwind and design tokens (@theme)
 ```
 
