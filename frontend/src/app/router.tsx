@@ -6,6 +6,7 @@ import { SignInPage } from '../features/auth/SignInPage'
 import { DoctorsPage } from '../features/doctors/DoctorsPage'
 import { NotFoundPage } from './NotFoundPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
+import { DoctorDetailPage } from '../features/doctors/DoctorDetailPage'
 
 export const router = createBrowserRouter([
   {
@@ -25,7 +26,10 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <AppShell />,
-            children: [{ path: '/doctors', element: <DoctorsPage /> }],
+            children: [
+              { path: '/doctors', element: <DoctorsPage /> },
+              { path: '/doctors/:doctorId', element: <DoctorDetailPage /> },
+            ],
           },
         ],
       },
