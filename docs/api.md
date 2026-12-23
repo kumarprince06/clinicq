@@ -12,7 +12,8 @@
 - `Authorization: Bearer <JWT>` except clinic signup, register, login, accepting an invitation and public reads. Staff with several clinics call `/auth/select-clinic` after login to get a token for one clinic; that token's `clinic_id` must match `{clinicId}` in the path, and the token's permissions must include the one the endpoint needs.
 - A missing, invalid or expired token gets `401`. A clinic token for another clinic, or one without the permission the endpoint needs, gets `403`. Both use the `ApiResponse` error format.
 - Access tokens last 15 minutes. Signup, register, login, accept-invite and select-clinic also set the refresh token as an HttpOnly cookie (`clinicq_refresh`, `Path=/api/v1/auth`, 7 days, renewed on every refresh). It never appears in a response body. When the access token expires, call `POST /auth/refresh`; a `401` there means log in again.
-- `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
+- `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`. 
+- A replayed response carries the header `Idempotent-Replayed: true`. Keys are kept for 24 hours; 5xx responses aren't stored, so they can be retried.
 - Pagination: `?page=0&size=20` (max 100) → `data` is `{ "content": [...], "page": 0, "size": 20, "totalElements": 57, "totalPages": 3 }`.
 - Errors use the same `ApiResponse` envelope: `success: false`, a `message` for people, and `errors: [{ "field", "message" }]` for validation failures.
 - Hold and confirm are rate-limited per user (10/min) and per IP (60/min); over the limit → `429` with `Retry-After`.

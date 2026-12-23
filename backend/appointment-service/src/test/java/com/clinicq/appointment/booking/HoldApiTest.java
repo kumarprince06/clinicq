@@ -1,6 +1,7 @@
 package com.clinicq.appointment.booking;
 
 import com.clinicq.appointment.BaseIntegrationTest;
+import com.clinicq.appointment.common.idempotency.IdempotencyFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -8,14 +9,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.sql.Timestamp;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class HoldApiTest extends BaseIntegrationTest {
 
@@ -140,11 +141,54 @@ class HoldApiTest extends BaseIntegrationTest {
         assertThat(slotStatus(slotId)).isEqualTo("AVAILABLE");
     }
 
+    @Test
+    void withoutIdempotencyKey_returns400AndHoldsNothing() throws Exception {
+        mockMvc.perform(post(API + "/clinics/" + clinicId + "/holds")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(newPatient().token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"slotId\":" + slotId + "}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(slotStatus(slotId)).isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void sameKey_replaysTheFirstResponse_withoutRunningAgain() throws Exception {
+        TestPatient asha = newPatient();
+        String first = hold(asha.token(), slotId, "retry-key-001")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        release(asha.token(), slotId);   // the slot is free again
+
+        hold(asha.token(), slotId, "retry-key-001")
+                .andExpect(status().isOk())
+                .andExpect(header().string(IdempotencyFilter.REPLAYED_HEADER, "true"))
+                .andExpect(content().json(first));
+
+        assertThat(slotStatus(slotId)).isEqualTo("AVAILABLE");   // replayed, so not held again
+    }
+
+    @Test
+    void sameKey_forADifferentRequest_returns422() throws Exception {
+        long secondSlot = insertSlot(clinicId, doctorId, "1 day 1 hour", "-1 hour");
+        TestPatient asha = newPatient();
+        hold(asha.token(), slotId, "retry-key-002").andExpect(status().isOk());
+
+        hold(asha.token(), secondSlot, "retry-key-002").andExpect(status().isUnprocessableContent());
+
+        assertThat(slotStatus(secondSlot)).isEqualTo("AVAILABLE");
+    }
+
     // ---------- helpers ----------
 
     private ResultActions hold(String token, long slot) throws Exception {
+        return hold(token, slot, UUID.randomUUID().toString());   // a fresh key: a new request
+    }
+
+    private ResultActions hold(String token, long slot, String key) throws Exception {
         return mockMvc.perform(post(API + "/clinics/" + clinicId + "/holds")
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .header(IdempotencyFilter.HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"slotId\":" + slot + "}"));
     }
