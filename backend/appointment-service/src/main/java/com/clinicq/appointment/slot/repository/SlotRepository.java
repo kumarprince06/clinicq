@@ -86,4 +86,17 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Query(value = "SELECT d.active FROM slots s JOIN doctors d ON d.id = s.doctor_id WHERE s.id = :slotId",
             nativeQuery = true)
     Optional<Boolean> isDoctorActive(@Param("slotId") Long slotId);
+
+    /**
+     * Confirm: HELD by this patient and the hold still running → BOOKED. Returns 0 if the hold expired,
+     * belongs to someone else, or was never there.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE slots SET status = 'BOOKED', held_by = NULL, hold_expires_at = NULL
+             WHERE id = :slotId AND clinic_id = :clinicId
+               AND status = 'HELD' AND held_by = :patientId AND hold_expires_at > :now
+            """, nativeQuery = true)
+    int markBooked(@Param("slotId") Long slotId, @Param("clinicId") Long clinicId,
+                   @Param("patientId") Long patientId, @Param("now") Instant now);
 }
