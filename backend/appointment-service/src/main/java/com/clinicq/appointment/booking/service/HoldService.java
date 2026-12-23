@@ -26,12 +26,12 @@ public class HoldService {
     private final Clock clock;
 
     @Transactional
-    public HoldResponse hold(long clinincId,  long slotId, long patientId) {
+    public HoldResponse hold(long clinicId,  long slotId, long patientId) {
 
         Instant now = clock.instant();
 
-        if (slotRepository.tryHold(slotId, clinincId, patientId, now, now.plus(HOLD_DURATION)) == 0){
-            return alreadyMineOrFail(clinincId, slotId, patientId, now);
+        if (slotRepository.tryHold(slotId, clinicId, patientId, now, now.plus(HOLD_DURATION)) == 0){
+            return alreadyMineOrFail(clinicId, slotId, patientId, now);
         }
 
         slotRepository.releaseOtherHolds(patientId, slotId); // only after the new hold succeeded
