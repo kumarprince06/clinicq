@@ -15,6 +15,7 @@
 - `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
 - Pagination: `?page=0&size=20` (max 100) → `{ "items": [...], "page": 0, "size": 20, "total": 57 }`.
 - Errors: RFC 7807 `application/problem+json` with a `code`.
+- Hold and confirm are rate-limited per user (10/min) and per IP (60/min); over the limit → `429` with `Retry-After`.
 
 ```json
 { "type": "https://clinicq.dev/errors/slot-unavailable", "title": "Slot unavailable", "status": 409,

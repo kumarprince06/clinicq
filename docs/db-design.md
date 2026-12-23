@@ -187,9 +187,10 @@ Standard ShedLock table so each scheduled job runs on one instance.
 | `V1__clinics_users_doctors.sql` | clinics, users, doctors, schedules, leaves | A |
 | `V2__slots.sql` | slots | A |
 | `V3__clinic_memberships.sql` | clinic_memberships, account_tokens, clinic_role_permissions; users loses role and clinic_id, gains failed_logins and locked_until, password_hash becomes nullable; doctors.user_id no longer unique | A |
-| `V4__appointments_idempotency.sql` | appointments, idempotency_keys; slot hold columns and version | B |
-| `V5__queue.sql` | queue_entries, consultations, doctor_days | C |
-| `V6__outbox_notifications.sql` | outbox_events, notifications (delivery status); users.whatsapp_opt_in | D |
-| `V7__waitlist.sql` | waitlist_entries, slot_offers; slot offer columns; shedlock if several instances run | E |
+| `V4__refresh_tokens.sql` | refresh_tokens | A |
+| `V5__appointments_idempotency.sql` | appointments, idempotency_keys; slot hold columns | B |
+| `V6__queue.sql` | queue_entries, consultations, doctor_days | C |
+| `V7__outbox_notifications.sql` | outbox_events, notifications (delivery status); users.whatsapp_opt_in | D |
+| `V8__waitlist.sql` | waitlist_entries, slot_offers; slot offer columns; shedlock if several instances run | E |
 
 Phone numbers are stored in international format (`+91XXXXXXXXXX`). `notifications` records one row per message: appointment id, template name, status (`QUEUED`, `SENT`, `DELIVERED`, `READ`, `FAILED`) and the provider's message id, updated from WhatsApp delivery webhooks.
