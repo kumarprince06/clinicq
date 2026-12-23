@@ -41,6 +41,13 @@ public class Slot extends BaseEntity {
     @Column(name = "released_at", nullable = false)
     Instant releasedAt;
 
+    // While HELD: who holds it and until when. Set and cleared only by SlotRepository's conditional updates.
+    @Column(name = "held_by")
+    private Long heldBy;
+
+    @Column(name = "hold_expires_at")
+    private Instant holdExpiresAt;
+
     public Slot(Long clinicId, Long doctorId, Instant startsAt, Instant endsAt, Instant releasedAt) {
         this.clinicId = Objects.requireNonNull(clinicId, "clinicId is required");
         this.doctorId = Objects.requireNonNull(doctorId, "doctorId is required");
@@ -56,5 +63,11 @@ public class Slot extends BaseEntity {
     /** True once the clinic's release time for this slot has passed. */
     public boolean isReleased(Instant now) {
         return !now.isBefore(releasedAt);
+    }
+
+    /** A slot someone can take right now: free, or held but the hold has run out. */
+    public boolean isTakeable(Instant now) {
+        return status == SlotStatus.AVAILABLE
+                || (status == SlotStatus.HELD && holdExpiresAt != null && holdExpiresAt.isBefore(now));
     }
 }

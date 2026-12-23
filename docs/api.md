@@ -12,29 +12,26 @@
 - `Authorization: Bearer <JWT>` except clinic signup, register, login, accepting an invitation and public reads. Staff with several clinics call `/auth/select-clinic` after login to get a token for one clinic; that token's `clinic_id` must match `{clinicId}` in the path, and the token's permissions must include the one the endpoint needs.
 - A missing, invalid or expired token gets `401`. A clinic token for another clinic, or one without the permission the endpoint needs, gets `403`. Both use the `ApiResponse` error format.
 - Access tokens last 15 minutes. Signup, register, login, accept-invite and select-clinic also set the refresh token as an HttpOnly cookie (`clinicq_refresh`, `Path=/api/v1/auth`, 7 days, renewed on every refresh). It never appears in a response body. When the access token expires, call `POST /auth/refresh`; a `401` there means log in again.
-- `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`.
-- Pagination: `?page=0&size=20` (max 100) → `{ "items": [...], "page": 0, "size": 20, "total": 57 }`.
-- Errors: RFC 7807 `application/problem+json` with a `code`.
+- `Idempotency-Key` (8–64 chars) is required on holds, bookings, walk-in tokens and offer claims. Same key + same body returns the original response; same key + different body returns `422`. 
+- A replayed response carries the header `Idempotent-Replayed: true`. Keys are kept for 24 hours; 5xx responses aren't stored, so they can be retried.
+- Pagination: `?page=0&size=20` (max 100) → `data` is `{ "content": [...], "page": 0, "size": 20, "totalElements": 57, "totalPages": 3 }`.
+- Errors use the same `ApiResponse` envelope: `success: false`, a `message` for people, and `errors: [{ "field", "message" }]` for validation failures.
 - Hold and confirm are rate-limited per user (10/min) and per IP (60/min); over the limit → `429` with `Retry-After`.
 
 ```json
-{ "type": "https://clinicq.dev/errors/slot-unavailable", "title": "Slot unavailable", "status": 409,
-  "detail": "Slot 9001 is already held or booked.", "instance": "/api/v1/clinics/7/holds", "code": "SLOT_UNAVAILABLE" }
+{ "success": false, "message": "This slot was just taken. Please choose another.", "data": null,
+  "errors": null, "timestamp": "2026-12-23T16:10:00Z" }
 ```
 
-| HTTP | code | When |
-| --- | --- | --- |
-| 400 | `VALIDATION_FAILED` | Invalid body or query |
-| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Missing or malformed key |
-| 401 | `UNAUTHENTICATED` | Missing or invalid token |
-| 403 | `FORBIDDEN` | Wrong role or another clinic |
-| 404 | `NOT_FOUND` | Not found or not visible to the caller |
-| 409 | `SLOT_UNAVAILABLE` | Slot already held, offered or booked |
-| 409 | `NOT_RELEASED_YET` | Booking before the slot's release time |
-| 409 | `HOLD_EXPIRED` | Confirming after the 5-minute hold |
-| 409 | `OFFER_LOST` | Someone else claimed the offered slot, or it expired |
-| 422 | `IDEMPOTENCY_KEY_REUSED` | Same key, different request |
-| 429 | `RATE_LIMITED` | Too many requests; see `Retry-After` |
+| HTTP | When |
+| --- | --- |
+| 400 | Invalid body or query, or a missing or malformed `Idempotency-Key` |
+| 401 | Missing, invalid or expired token |
+| 403 | Another clinic's token, or missing the permission |
+| 404 | Not found, or not visible to the caller |
+| 409 | Slot already held, offered or booked; not released yet; hold expired; offer lost |
+| 422 | Breaks a business rule (e.g. booking limit), or the same `Idempotency-Key` with a different request |
+| 429 | Too many requests; see `Retry-After` |
 
 ## 2. Endpoints
 

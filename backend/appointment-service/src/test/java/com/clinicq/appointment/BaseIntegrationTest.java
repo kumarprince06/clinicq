@@ -148,6 +148,28 @@ public abstract class BaseIntegrationTest {
         return JsonPath.read(response, "$.data.accessToken");
     }
 
+    /** A patient: an account with no clinic membership (ADR-012). */
+    protected record TestPatient(long id, String token) {
+    }
+
+    private int patientCounter = 0;
+
+    /** Registers a new patient through the real API; returns its id and account token. */
+    protected TestPatient newPatient() throws Exception {
+        patientCounter++;
+        String email = "patient" + patientCounter + "@clinicq.test";
+        String response = mockMvc.perform(post(API + "/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Patient","lastName":"Test","email":"%s",
+                                 "phone":"+91970000%04d","password":"patient-pass-2026"}
+                                """.formatted(email, patientCounter)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+        return new TestPatient(id, JsonPath.read(response, "$.data.accessToken"));
+    }
+
     /** From now on, every request in this test sends this token, unless it sets its own Authorization header. */
     protected void actAs(String token) {
         mockMvc = buildMockMvc(token);

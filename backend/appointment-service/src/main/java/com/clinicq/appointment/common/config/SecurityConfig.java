@@ -1,5 +1,7 @@
 package com.clinicq.appointment.common.config;
 
+import com.clinicq.appointment.common.idempotency.IdempotencyFilter;
+import com.clinicq.appointment.common.idempotency.IdempotencyStore;
 import com.clinicq.appointment.common.security.JsonAuthenticationEntryPoint;
 import com.clinicq.appointment.common.security.JwtClaims;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +18,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Clock;
 
 @Configuration
 @EnableWebSecurity
@@ -25,7 +31,12 @@ public class SecurityConfig {
     private static final String API = WebConfig.API_PREFIX;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JsonAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   JsonAuthenticationEntryPoint authenticationEntryPoint,
+                                                   IdempotencyStore idempotencyStore,
+                                                   ObjectMapper objectMapper,
+                                                   Clock clock
+    ) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable) // tokens go in a header, not cookies, so CSRF can't happen
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(auth -> auth
                         // Public: No API exists
@@ -58,6 +69,7 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationEntryPoint(authenticationEntryPoint)            // bad or expired token
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+        http.addFilterAfter(new IdempotencyFilter(idempotencyStore, objectMapper, clock), AuthorizationFilter.class);
         return http.build();
     }
 

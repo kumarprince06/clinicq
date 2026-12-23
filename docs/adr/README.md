@@ -8,7 +8,7 @@ An ADR records one important technical decision: the context, the options, the c
 | --- | --- | --- |
 | [001](ADR-001-monorepo.md) | One repository: Maven modules under `backend/`, web app in `frontend/` | Accepted |
 | [002](ADR-002-postgresql-flyway.md) | PostgreSQL with Flyway migrations | Accepted |
-| [003](ADR-003-slot-locking.md) | Atomic conditional updates against double booking | Proposed |
+| [003](ADR-003-slot-locking.md) | Atomic conditional updates against double booking | Accepted |
 | [004](ADR-004-multi-tenancy.md) | Shared schema with `clinic_id` and Hibernate `@TenantId` | Proposed |
 | [005](ADR-005-eta-algorithm.md) | Queue order with bounded priority; ETA from a rolling average | Proposed |
 | [006](ADR-006-realtime-sse-redis-pubsub.md) | Server-Sent Events, fanned out with Redis Pub/Sub | Proposed |

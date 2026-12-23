@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed (accepted after the Phase B concurrency tests) |
+| Status | Accepted |
 | Date | 2026-12-10 |
 
 ## Context
@@ -25,6 +25,7 @@ Option 3 for holds and offer claims, plus a **partial unique index** on `appoint
 - A JUnit race test: 1,000 concurrent requests for one slot, exactly one success.
 - The same race against real PostgreSQL in Testcontainers.
 - A k6 test at release time: 500+ users, zero double bookings; results recorded here.
+- Result (2026-12-24): `HoldRaceTest` runs 1,000 holds of one slot from 64 threads against PostgreSQL 16 in Testcontainers: exactly 1 succeeds, 999 get "taken", no other errors. The k6 load test is still to come (Phase F).
 
 ## Consequences
 

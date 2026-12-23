@@ -1,6 +1,7 @@
 package com.clinicq.appointment.common.web;
 
 import com.clinicq.appointment.common.exception.BusinessException;
+import com.clinicq.appointment.common.exception.ConflictException;
 import com.clinicq.appointment.common.exception.ForbiddenException;
 import com.clinicq.appointment.common.exception.InvalidCredentialsException;
 import com.clinicq.appointment.common.exception.NotFoundException;
@@ -64,6 +65,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    // 409: valid request, but the current state doesn't allow it (slot taken, not released yet)
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
