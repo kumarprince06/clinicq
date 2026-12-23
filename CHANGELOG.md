@@ -2,6 +2,19 @@
 
 One entry per session. Newest first.
 
+## Session 14 · 2026-12-24
+
+**Fair booking (ADR-003, ADR-015)**
+- Flyway V5: slot hold columns, `appointments` (one live appointment per slot via a partial unique index), `idempotency_keys`.
+- Hold a slot for 5 minutes with one atomic update; one hold per patient; release.
+- `Idempotency-Key` on holds and bookings: replayed responses, 400 without a key, 422 for a reused key.
+- Confirm a hold as an appointment (pay at clinic); rules: 1 per doctor per day, 3 upcoming.
+- Cancel until 2 hours before; `GET /me/appointments`; job that frees expired holds every minute.
+- ADR-003 accepted: 1,000 concurrent holds of one slot, exactly one wins.
+
+**Docs**
+- ADR-015 patient booking flow; api.md error and pagination format match `ApiResponse`.
+
 ## Session 13 · 2026-12-18
 
 **Clinic web app (ADR-014)**

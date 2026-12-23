@@ -42,8 +42,13 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     private static final Pattern VALID_KEY = Pattern.compile("[A-Za-z0-9_-]{8,64}");
     private static final AntPathMatcher PATHS = new AntPathMatcher();
 
-    /** POST endpoints that need a key. Confirming a booking joins in the next PR. */
-    private static final List<String> PROTECTED = List.of(WebConfig.API_PREFIX + "/clinics/*/holds");
+    /**
+     * POST endpoints that need a key. Confirming a booking joins in the next PR.
+     */
+    private static final List<String> PROTECTED = List.of(
+            WebConfig.API_PREFIX + "/clinics/*/holds",
+            WebConfig.API_PREFIX + "/clinics/*/appointments");
+
 
     private final IdempotencyStore store;
     private final ObjectMapper objectMapper;
