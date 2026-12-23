@@ -4,6 +4,7 @@ import com.clinicq.appointment.booking.enums.AppointmentSource;
 import com.clinicq.appointment.booking.enums.AppointmentStatus;
 import com.clinicq.appointment.booking.enums.PaymentMode;
 import com.clinicq.appointment.common.entity.BaseEntity;
+import com.clinicq.appointment.common.exception.BusinessException;
 import com.clinicq.appointment.slot.entity.Slot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
@@ -21,6 +23,9 @@ import java.time.Instant;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Appointment extends BaseEntity {
+
+    /** The patient may cancel a BOOKED appointment until 2 hours before it starts. */
+    public static final Duration CANCEL_CUTOFF = Duration.ofHours(2);
 
     @Column(name = "clinic_id", nullable = false, updatable = false)
     private Long clinicId;
@@ -64,5 +69,21 @@ public class Appointment extends BaseEntity {
         appointment.source = AppointmentSource.BOOKING;
         appointment.paymentMode = PaymentMode.PAY_AT_CLINIC;
         return appointment;
+    }
+
+    /** Returns false if it was already cancelled (cancelling twice is not an error). */
+    public boolean cancel(Instant now) {
+        if (status == AppointmentStatus.CANCELLED) {
+            return false;
+        }
+        if (status != AppointmentStatus.BOOKED) {
+            throw new BusinessException("This appointment can't be cancelled any more.");
+        }
+        if (now.isAfter(startsAt.minus(CANCEL_CUTOFF))) {
+            throw new BusinessException("Appointments can be cancelled until 2 hours before they start. Please call the clinic.");
+        }
+        status = AppointmentStatus.CANCELLED;
+        cancelledAt = now;
+        return true;
     }
 }

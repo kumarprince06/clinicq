@@ -99,4 +99,18 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
             """, nativeQuery = true)
     int markBooked(@Param("slotId") Long slotId, @Param("clinicId") Long clinicId,
                    @Param("patientId") Long patientId, @Param("now") Instant now);
+
+    /** After a cancel: the slot can be booked again (Phase E: offered to the waitlist instead). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE slots SET status = 'AVAILABLE' WHERE id = :slotId AND status = 'BOOKED'",
+            nativeQuery = true)
+    int freeBooked(@Param("slotId") Long slotId);
+
+    /** Housekeeping: expired holds back to AVAILABLE, so listings and counts stay tidy. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE slots SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
+             WHERE status = 'HELD' AND hold_expires_at < :now
+            """, nativeQuery = true)
+    int releaseExpiredHolds(@Param("now") Instant now);
 }

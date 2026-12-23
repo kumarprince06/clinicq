@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,5 +38,15 @@ public class AppointmentController {
                 Long.parseLong(jwt.getSubject()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(appointment, "Appointment booked. Pay at the clinic."));
+    }
+
+    @Operation(summary = "Cancel your appointment",
+            description = "Until 2 hours before it starts (422 after). Cancelling twice is fine (204). "
+                    + "404 if it isn't yours.")
+    @DeleteMapping("/{appointmentId}")
+    public ResponseEntity<Void> cancel(@PathVariable long clinicId, @PathVariable long appointmentId,
+                                       @AuthenticationPrincipal Jwt jwt) {
+        bookingService.cancel(clinicId, appointmentId, Long.parseLong(jwt.getSubject()));
+        return ResponseEntity.noContent().build();
     }
 }

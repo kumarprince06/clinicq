@@ -2,9 +2,12 @@ package com.clinicq.appointment.booking;
 
 import com.clinicq.appointment.BaseIntegrationTest;
 import com.clinicq.appointment.booking.service.BookingService;
+import com.clinicq.appointment.booking.service.ExpiredHoldsJob;
 import com.clinicq.appointment.common.idempotency.IdempotencyFilter;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -12,7 +15,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +27,9 @@ class BookingApiTest extends BaseIntegrationTest {
     private long clinicId;
     private long doctorId;
     private long slotId;
+
+    @Autowired
+    private ExpiredHoldsJob expiredHoldsJob;
 
     @BeforeEach
     void createReleasedSlot() throws Exception {
@@ -115,6 +124,87 @@ class BookingApiTest extends BaseIntegrationTest {
                 """, Long.class, otherClinic, otherDoctor);
 
         confirm(newPatient().token(), otherSlot).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cancel_freesTheSlotForSomeoneElse() throws Exception {
+        TestPatient asha = newPatient();
+        long appointmentId = bookAndGetId(asha, slotId);
+
+        cancel(asha.token(), appointmentId).andExpect(status().isNoContent());
+
+        assertThat(slotStatus(slotId)).isEqualTo("AVAILABLE");
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM appointments WHERE id = ?", String.class, appointmentId))
+                .isEqualTo("CANCELLED");
+        book(newPatient(), slotId);   // the partial unique index lets a cancelled slot be booked again
+    }
+
+    @Test
+    void cancelTwice_isFine() throws Exception {
+        TestPatient asha = newPatient();
+        long appointmentId = bookAndGetId(asha, slotId);
+
+        cancel(asha.token(), appointmentId).andExpect(status().isNoContent());
+        cancel(asha.token(), appointmentId).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void cancelLessThanTwoHoursBefore_returns422() throws Exception {
+        TestPatient asha = newPatient();
+        long soon = insertSlot(doctorId, "90 minutes");
+        long appointmentId = bookAndGetId(asha, soon);
+
+        cancel(asha.token(), appointmentId).andExpect(status().isUnprocessableContent());
+        assertThat(slotStatus(soon)).isEqualTo("BOOKED");
+    }
+
+    @Test
+    void cancelSomeoneElsesAppointment_returns404() throws Exception {
+        long appointmentId = bookAndGetId(newPatient(), slotId);
+
+        cancel(newPatient().token(), appointmentId).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void myAppointments_listsOnlyMine_newestFirst_withNames() throws Exception {
+        TestPatient asha = newPatient();
+        book(asha, slotId);                                   // in 2 days
+        book(asha, insertSlot(doctorId, "3 days"));           // in 3 days
+        book(newPatient(), insertSlot(doctorId, "4 days"));   // someone else's
+
+        mockMvc.perform(get(API + "/me/appointments").header(HttpHeaders.AUTHORIZATION, bearer(asha.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content", hasSize(2)))
+                .andExpect(jsonPath("$.data.content[0].clinicName", is("Booking Clinic")))
+                .andExpect(jsonPath("$.data.content[0].doctorLastName", is("Rao")));
+        // [0] is the later one: newest first
+    }
+
+    @Test
+    void expiredHoldsJob_freesOnlyExpiredHolds() throws Exception {
+        long other = insertSlot(doctorId, "3 days");
+        hold(newPatient().token(), slotId).andExpect(status().isOk());
+        hold(newPatient().token(), other).andExpect(status().isOk());
+        jdbcTemplate.update("UPDATE slots SET hold_expires_at = now() - interval '1 minute' WHERE id = ?", slotId);
+
+        expiredHoldsJob.releaseExpiredHolds();
+
+        assertThat(slotStatus(slotId)).isEqualTo("AVAILABLE");
+        assertThat(slotStatus(other)).isEqualTo("HELD");
+    }
+
+    // ---------- more helpers ----------
+
+    private long bookAndGetId(TestPatient patient, long slot) throws Exception {
+        hold(patient.token(), slot).andExpect(status().isOk());
+        String body = confirm(patient.token(), slot).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(body, "$.data.id")).longValue();
+    }
+
+    private ResultActions cancel(String token, long appointmentId) throws Exception {
+        return mockMvc.perform(delete(API + "/clinics/" + clinicId + "/appointments/" + appointmentId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }
 
     // ---------- helpers ----------

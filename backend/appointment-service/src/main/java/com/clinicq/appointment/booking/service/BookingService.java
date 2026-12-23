@@ -1,17 +1,20 @@
 package com.clinicq.appointment.booking.service;
 
 import com.clinicq.appointment.booking.dto.AppointmentResponse;
+import com.clinicq.appointment.booking.dto.MyAppointmentResponse;
 import com.clinicq.appointment.booking.entity.Appointment;
 import com.clinicq.appointment.booking.repository.AppointmentRepository;
 import com.clinicq.appointment.clinic.repository.ClinicRepository;
 import com.clinicq.appointment.common.exception.BusinessException;
 import com.clinicq.appointment.common.exception.ConflictException;
 import com.clinicq.appointment.common.exception.NotFoundException;
+import com.clinicq.appointment.common.web.PageResponse;
 import com.clinicq.appointment.slot.entity.Slot;
 import com.clinicq.appointment.slot.enums.SlotStatus;
 import com.clinicq.appointment.slot.repository.SlotRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -71,5 +75,20 @@ public class BookingService {
             throw new BusinessException("You can have at most " + MAX_UPCOMING
                     + " upcoming appointments. Cancel one to book another.");
         }
+    }
+
+    @Transactional
+    public void cancel(long clinicId, long appointmentId, long patientId) {
+        Appointment appointment = appointmentRepository.findByIdAndClinicIdAndPatientId(appointmentId, clinicId, patientId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found", appointmentId));
+
+        if (appointment.cancel(clock.instant())) {          // dirty checking saves the status change
+            slotRepository.freeBooked(appointment.getSlotId());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MyAppointmentResponse> myAppointments(long patientId, Pageable pageable) {
+        return PageResponse.from(appointmentRepository.findMine(patientId, pageable), Function.identity());
     }
 }
