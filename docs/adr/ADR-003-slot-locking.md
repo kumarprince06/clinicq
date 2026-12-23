@@ -16,7 +16,7 @@ Slots for a date open at a fixed release time, and hundreds of patients may requ
 3. **Atomic conditional update.** `UPDATE slots SET status='HELD', held_by=?, hold_expires_at=now()+interval '5 minutes' WHERE id=? AND released_at <= now() AND (status='AVAILABLE' OR (status='HELD' AND hold_expires_at < now()))`, then check the row count. One short statement, no lock held across the request, expired holds taken over safely.
 4. **Redis `SET NX` with TTL.** Very fast, but a second source of truth to keep in sync with PostgreSQL.
 
-## Decision (proposed)
+## Decision
 
 Option 3 for holds and offer claims, plus a **partial unique index** on `appointments(slot_id)` for live statuses as a final safety net that holds even if application code has a bug.
 

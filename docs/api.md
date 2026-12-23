@@ -60,7 +60,7 @@
 | DELETE | /clinics/{clinicId}/holds/{slotId} | Patient | Release a hold | B |
 | POST | /clinics/{clinicId}/appointments | Patient | Book a held slot | B |
 | GET | /me/appointments | Patient | My appointments | B |
-| DELETE | /clinics/{clinicId}/appointments/{id} | Patient | Cancel | B |
+| DELETE | /clinics/{clinicId}/appointments/{id} | Patient (own), until 2 h before | Cancel; the slot becomes bookable again | B |
 | POST | /clinics/{clinicId}/queues/{doctorId}/check-in | Patient | Booked patient joins the queue | C |
 | POST | /clinics/{clinicId}/queues/{doctorId}/walk-ins | Patient | Walk-in token | C |
 | GET | /clinics/{clinicId}/queues/{doctorId}/me | Patient | My position and ETA | C |
