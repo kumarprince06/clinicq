@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface SlotRepository extends JpaRepository<Slot, Long> {
 
@@ -40,4 +41,49 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
                             @Param("from") Instant from,
                             @Param("to") Instant to,
                             @Param("now") Instant now);
+
+
+    /**
+     * ADR-003: claim the slot in ONE statement. Returns 1 if this patient now holds it, 0 if not
+     * (taken, not released, started, doctor inactive, or another clinic's slot).
+     * Two requests at once: PostgreSQL makes the second wait for the first's row lock, then re-checks
+     * the WHERE against the new row, so only one can match.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE slots AS s
+               SET status = 'HELD', held_by = :patientId, hold_expires_at = :expiresAt
+             WHERE s.id = :slotId
+               AND s.clinic_id = :clinicId
+               AND s.released_at <= :now
+               AND s.starts_at > :now
+               AND (s.status = 'AVAILABLE' OR (s.status = 'HELD' AND s.hold_expires_at < :now))
+               AND EXISTS (SELECT 1 FROM doctors d WHERE d.id = s.doctor_id AND d.active)
+            """, nativeQuery = true)
+    int tryHold(@Param("slotId") Long slotId,
+                @Param("clinicId") Long clinicId,
+                @Param("patientId") Long patientId,
+                @Param("now") Instant now,
+                @Param("expiresAt") Instant expiresAt);
+
+    /** ADR-015: one hold per patient. Frees every other slot this patient holds. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE slots SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
+             WHERE held_by = :patientId AND status = 'HELD' AND id <> :keepSlotId
+            """, nativeQuery = true)
+    int releaseOtherHolds(@Param("patientId") Long patientId, @Param("keepSlotId") Long keepSlotId);
+
+    /** Frees one slot, only if this patient holds it. Returns 0 when there's nothing of theirs to free. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE slots SET status = 'AVAILABLE', held_by = NULL, hold_expires_at = NULL
+             WHERE id = :slotId AND clinic_id = :clinicId AND held_by = :patientId AND status = 'HELD'
+            """, nativeQuery = true)
+    int releaseHold(@Param("slotId") Long slotId, @Param("clinicId") Long clinicId, @Param("patientId") Long patientId);
+
+    /** Whether the slot's doctor takes bookings: used only to explain a failed hold. */
+    @Query(value = "SELECT d.active FROM slots s JOIN doctors d ON d.id = s.doctor_id WHERE s.id = :slotId",
+            nativeQuery = true)
+    Optional<Boolean> isDoctorActive(@Param("slotId") Long slotId);
 }
