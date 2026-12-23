@@ -20,7 +20,7 @@ public class HoldService {
 
     public static final Duration HOLD_DURATION = Duration.ofMinutes(5);
 
-    public static final String TAKEN = "This slot is just taken. Please choose another.";
+    public static final String TAKEN = "This slot was just taken. Please choose another.";
 
     private final SlotRepository slotRepository;
     private final Clock clock;
