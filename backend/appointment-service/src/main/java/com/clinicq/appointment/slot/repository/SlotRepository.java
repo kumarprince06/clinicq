@@ -30,7 +30,8 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
         select s from Slot s
         where s.doctorId = :doctorId
           and s.startsAt >= :from and s.startsAt < :to
-          and s.status = com.clinicq.appointment.slot.enums.SlotStatus.AVAILABLE
+          and (s.status = com.clinicq.appointment.slot.enums.SlotStatus.AVAILABLE
+          or (s.status = com.clinicq.appointment.slot.enums.SlotStatus.HELD and s.holdExpiresAt < :now))
           and s.releasedAt <= :now
           and s.startsAt > :now
         order by s.startsAt
